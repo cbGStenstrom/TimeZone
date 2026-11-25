@@ -64,11 +64,17 @@ namespace TimeKeeper.Domain.Commands
             return result;
         }
 
+        /// <summary>
+        ///  Completes the persisted entry and its associated review status in one save boundary.
+        /// </summary>
+        /// <param name="request">The completion options and accomplishment HTML.</param>
+        /// <param name="cancellationToken">Cancellation for database operations.</param>
+        /// <returns>The completed entry, or null when its identity was not found.</returns>
         public async Task<Models.TimeEntry?> Handle(EndWorkOnWorkItem request, CancellationToken cancellationToken)
         {
             Models.TimeEntry? result = null;
 
-            DataAccess.Entities.TimeEntry? entity = await this._dbCtx.TimeEntries.FirstOrDefaultAsync(e => e.Id == request.Model.Id);
+            DataAccess.Entities.TimeEntry? entity = await this._dbCtx.TimeEntries.FirstOrDefaultAsync(e => e.Id == request.Model.Id, cancellationToken);
 
             if(entity != null)
             {
@@ -77,21 +83,44 @@ namespace TimeKeeper.Domain.Commands
                 entity.UpdatedBy        = request.Username;
                 entity.Accomplishment   = request.Model.Accomplishment;
 
-                WorkItem? workItem = await this._dbCtx.WorkItems.FirstOrDefaultAsync(e => e.Id == entity.WorkItemId);
+                WorkItem? workItem = await this._dbCtx.WorkItems.FirstOrDefaultAsync(e => e.Id == entity.WorkItemId, cancellationToken);
 
                 if (workItem != null)
                 {
-                    workItem.IsOpen     = !request.CloseWorkItem;
-                    workItem.IsInReview = request.SubmittedForReview;
+                    if (!request.PreserveWorkItemStatus)
+                    {
+                        workItem.IsOpen = !request.CloseWorkItem;
+                        workItem.IsInReview = request.SubmittedForReview;
+                    }
+                    else if (request.SubmittedForReview)
+                    {
+                        workItem.IsInReview = true;
+                    }
                 }
 
-                await this._dbCtx.SaveChangesAsync();
+                try
+                {
+                    await this._dbCtx.SaveChangesAsync(cancellationToken);
+                }
+                catch
+                {
+                    // WHAT: Discard failed tracked values before another operation can save them.
+                    // WHY: A failed PR must not leak completion or review changes into a later save.
+                    this._dbCtx.ChangeTracker.Clear();
+                    throw;
+                }
                 result = entity.MapEntityToDomain();
             }
 
             return result;
         }
 
+        /// <summary>
+        ///  Starts work with the existing active-entry guard and current UTC audit timestamps.
+        /// </summary>
+        /// <param name="request">The selected work and session laborer.</param>
+        /// <param name="cancellationToken">Cancellation for persistence.</param>
+        /// <returns>The persisted active entry.</returns>
         public async Task<Models.TimeEntry> Handle(StartWorkOnWorkItem request, CancellationToken cancellationToken)
         {
             // We have to make sure that there is not already an active TimeENtry
@@ -115,8 +144,17 @@ namespace TimeKeeper.Domain.Commands
             entity.StartWork    = DateTime.UtcNow;
             entity.LaborerId    = request.User.Id;
 
-            await this._dbCtx.TimeEntries.AddAsync(entity);
-            await this._dbCtx.SaveChangesAsync();
+            try
+            {
+                await this._dbCtx.TimeEntries.AddAsync(entity, cancellationToken);
+                await this._dbCtx.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                // WHAT: Discard the failed insert so an explicit retry cannot save two entries.
+                this._dbCtx.ChangeTracker.Clear();
+                throw;
+            }
 
 
             result = entity.MapEntityToDomain();
@@ -128,24 +166,6 @@ namespace TimeKeeper.Domain.Commands
         {
             Models.TimeEntry result = request.Model;
 
-            //// If the model does not have an EndWork date defined then it is attempting to activate
-            //// a TimeEntry. We must make sure that there is not already an active TimeEntry for
-            //// this user.
-            ////
-            //if (!result.EndWork.HasValue)
-            //{
-            //    Models.TimeEntry? activeTimeEntry = (this._mediator != null) ? 
-            //        await this._mediator.Send(new GetActiveTimeEntry()) : null;
-
-            //    if (activeTimeEntry != null)
-            //    {
-            //        var msg = $"There is already an active TimeEntry for {activeTimeEntry.WorkItem?.Title}. Close this entry before beginning another.";
-            //        throw new SystemException(msg);
-            //    }
-            //}
-
-            // Otherwise go ahead and update the entity from the model
-            //
             DataAccess.Entities.TimeEntry? entity = await this._dbCtx.TimeEntries.FirstOrDefaultAsync(e => e.Id == request.Model.Id);
 
             if (entity != null)
@@ -171,7 +191,10 @@ namespace TimeKeeper.Domain.Commands
 
     public record DeleteTimeEntry(Models.TimeEntry Model, string Username) : IRequest<bool>;
 
-    public record EndWorkOnWorkItem(Models.TimeEntry Model, string Username, bool SubmittedForReview = false, bool CloseWorkItem = false) : IRequest<Models.TimeEntry?>;
+    /// <summary>
+    ///  Completes an entry, optionally preserving status except for an explicit review submission.
+    /// </summary>
+    public record EndWorkOnWorkItem(Models.TimeEntry Model, string Username, bool SubmittedForReview = false, bool CloseWorkItem = false, bool PreserveWorkItemStatus = false) : IRequest<Models.TimeEntry?>;
 
     public record StartWorkOnWorkItem(Models.TimeEntry Model, Models.Laborer User) : IRequest<Models.TimeEntry>;
 

@@ -1,4 +1,4 @@
-﻿@inherits CbComponentBase
+@inherits CbComponentBase
 @namespace TimeKeeper.App.Components
 
 <RadzenStack Orientation="@Orientation.Vertical">
@@ -11,6 +11,7 @@
             {
                 <RadzenButton 
                     Icon="edit_note"
+                    Disabled="@this.SelectionDisabled"
                     Variant="@Variant.Text"
                     Click="OnSelectWorkItemClick">
                 </RadzenButton>
@@ -21,62 +22,68 @@
             {
                 <RadzenButton 
                     Text="Select A Workitem" 
+                    Disabled="@this.SelectionDisabled"
                     Variant="@Variant.Outlined" 
                     Click="OnSelectWorkItemClick">
                 </RadzenButton>
             }
         </RadzenStack>
 
-        <RadzenStack 
-            Orientation="@Orientation.Horizontal" 
-            AlignItems="@AlignItems.Center" 
-            JustifyContent="@JustifyContent.Start" 
-            Gap="2rem"
-            Visible="@(this.LoadedTimeEntry.WorkItem != null)">
+        @if (!this.SelectionOnly)
+        {
+            <RadzenStack
+                Orientation="@Orientation.Horizontal"
+                AlignItems="@AlignItems.Center"
+                JustifyContent="@JustifyContent.Start"
+                Gap="2rem"
+                Visible="@(this.LoadedTimeEntry.WorkItem != null)">
 
-            <div>
-                <RadzenDatePicker id="dtStartWork"
-                    @bind-Value="@this.LoadedTimeEntry.StartWork"
-                    ShowTime="true"
-                    HourFormat="12"
-                    DateFormat="h:mm:tt (MMM dd, yyyy)"
-                    Name="EndTimePicker" 
-                    Style="width:100%;"
-                    Change="@OnStartWorkChange"
-                    Visible="@this.DisplayStartDate">
-                </RadzenDatePicker>
-            </div>
+                @* Activity Sart Timestamp*@
+                <div>
+                    <RadzenDatePicker id="dtStartWork"
+                        @bind-Value="@this.LoadedTimeEntry.StartWork"
+                        ShowTime="true"
+                        HourFormat="12"
+                        DateFormat="h:mm:tt (MMM dd, yyyy)"
+                        Name="EndTimePicker"
+                        Style="width:100%;"
+                        Change="@OnStartWorkChange"
+                        Visible="@this.DisplayStartDate">
+                    </RadzenDatePicker>
+                </div>
 
-            @if(this.DisplayStartDate && this.DisplayEndDate)
-            {
-                <span>to</span>
-            }
+                @if(this.DisplayStartDate && this.DisplayEndDate)
+                {
+                    <span>to</span>
+                }
 
-            <div>
-                <RadzenDatePicker id="dtEndWork"
-                    @bind-Value="@this.LoadedTimeEntry.EndWork"
-                    ShowTime="true"
-                    HourFormat="12"
-                    DateFormat="h:mm:tt (MMM dd, yyyy)"
-                    Name="EndTimePicker"
-                    Style="width:100%;"
-                    Change="@OnEndWorkChange"
-                    Visible="@this.DisplayEndDate">
-                </RadzenDatePicker>
-            </div>
+                @* Activity End Timestamp *@
+                <div>
+                    <RadzenDatePicker id="dtEndWork"
+                        @bind-Value="@this.LoadedTimeEntry.EndWork"
+                        ShowTime="true"
+                        HourFormat="12"
+                        DateFormat="h:mm:tt (MMM dd, yyyy)"
+                        Name="EndTimePicker"
+                        Style="width:100%;"
+                        Change="@OnEndWorkChange"
+                        Visible="@this.DisplayEndDate">
+                    </RadzenDatePicker>
+                </div>
 
-        </RadzenStack>
+            </RadzenStack>
 
-        <RadzenHtmlEditor id="txAccomplishment"
-            @bind-Value="@this.LoadedTimeEntry.Accomplishment" 
-            Style="height:20rem"
-            Change="@OnAccomplishmentChange">
-        </RadzenHtmlEditor> 
+            <RadzenHtmlEditor id="txAccomplishment"
+                @bind-Value="@this.LoadedTimeEntry.Accomplishment"
+                Style="height:20rem"
+                Change="@OnAccomplishmentChange">
+            </RadzenHtmlEditor>
+        }
     }
 
     @* Show the button bar if the Component is being used within a dialog, otherwise hide it 
        (since the parent component will likely have its own buttons for saving/canceling/etc) *@
-    <RadzenRow JustifyContent="@JustifyContent.End" Visible="@ShowDialogButtons" Gap="1rem">
+    <RadzenRow JustifyContent="@JustifyContent.End" Visible="@(this.ShowDialogButtons && !this.SelectionOnly)" Gap="1rem">
 
         <RadzenSplitButton id="btnSave1" Text="Save"
             ButtonStyle="@ButtonStyle.Primary"

@@ -23,7 +23,8 @@
             <CurrentActivityCardComponent 
                 ActiveTimeEntry="@ActiveTimeEntry" 
                 Width="33%"
-                OnStopActivityClick="@CurrentActivity_OnStop">
+                OnStopActivityClick="@this.CurrentActivity_OnStop"
+                OnSwitchActivityClick="@this.CurrentActivity_OnSwitch">
             </CurrentActivityCardComponent>
 
             <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" JustifyContent="JustifyContent.SpaceBetween">

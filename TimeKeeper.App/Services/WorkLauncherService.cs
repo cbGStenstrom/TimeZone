@@ -31,7 +31,11 @@ public class WorkLauncherService : IWorkLauncherService
     #region IWorkLauncherService Members
 
     /// <inheritdoc/>
-    public async Task StartWork( WorkItem workItem, TimeEntryEditorDialog dialog, Laborer user, DialogService dialogService, EventCallback<TimeEntry> callback)
+    public async Task StartWork( WorkItem workItem, 
+                                 TimeEntryEditorDialog dialog, 
+                                 Laborer user, 
+                                 DialogService dialogService, 
+                                 EventCallback<TimeEntry> callback)
     {
         TimeEntry? activeEntry = await _timeEntryService.GetActiveTimeEntry();
 

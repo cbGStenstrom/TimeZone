@@ -39,6 +39,26 @@ These tests do not establish actual CSS/readability or browser JavaScript behavi
 
 ## Authoring component tests
 
+Current Activity coverage renders the real card, workflow modal, HTML editor and
+selection-only editor. It covers independent Stop/Switch actions, detached HTML
+and cancel behavior, Stop/PR/Next, step transitions, valid and invalid selection,
+the existing child picker, guarded start forwarding, null/throwing service results,
+in-flight controls, and refresh retries without duplicate writes. Real My Day and
+layout integration tests reload persisted active state during Switch and after
+Stop/start, including another active entry and failed refresh/start scenarios.
+Only the specific Radzen editor/numeric/dropdown/dialog JS calls needed by these
+fixtures are simulated. Browser toolbar formatting, picker JavaScript, and modal
+layout/readability remain residual browser checks.
+
+`TimeEntryWorkflowSqlTests` creates and drops GUID-named disposable databases
+using the configured test-server access. Fresh-context assertions cover UTC
+completion/start/audit storage, exact HTML, retained identity/start, WorkItem
+status preservation, legacy options, unrelated rows, completion atomicity, failed
+insert retry isolation, and the existing active-entry guard. These tests require
+working SQL client encryption and permission to create disposable databases;
+compilation alone does not establish persistence coverage. A separate service
+forwarding test runs without SQL.
+
 Add C# xUnit tests under Components matching the application namespace structure.
 Create a disposable context, render the real component, supply deterministic
 parameters, act through rendered controls and assert observable results:

@@ -28,11 +28,12 @@ namespace TimeKeeper.Domain.Services.Interfaces
         ///  Indicates whether the associated work item should be closed after ending the time entry. 
         ///  Set to <see langword="true"/> to close the work item; otherwise, <see langword="false"/>.
         /// </param>
+        /// <param name="PreserveWorkItemStatus">Preserves existing status except an explicit review submission.</param>
         /// <returns>
         ///  A <see cref="Models.TimeEntry"/> representing the ended time entry, or <see langword="null"/> 
         ///  if the operation could not be completed.
         /// </returns>
-        Task<Models.TimeEntry?> EndWorkOnWorkItem(Models.TimeEntry Model, String Username, bool SubmitForReview = false, bool CloseWorkitem = false);
+        Task<Models.TimeEntry?> EndWorkOnWorkItem(Models.TimeEntry Model, String Username, bool SubmitForReview = false, bool CloseWorkitem = false, bool PreserveWorkItemStatus = false);
 
         Task<Models.TimeEntry?> GetActiveTimeEntry();
 

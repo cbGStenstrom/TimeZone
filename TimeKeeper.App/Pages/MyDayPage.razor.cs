@@ -137,10 +137,24 @@ public partial class MyDayPage : CbPageBase
 
     #region event handlers
 
-    async Task CurrentActivity_OnStop(TimeEntry? timeEntry)
+    /// <summary>
+    ///  Opens the single-screen Stop modal without modifying current work.
+    /// </summary>
+    /// <param name="timeEntry">The active entry.</param>
+    /// <returns>The modal lifetime task.</returns>
+    private async Task CurrentActivity_OnStop(TimeEntry? timeEntry)
     {
-        if (timeEntry == null) return;
+        await this.OpenCurrentActivityDialog(timeEntry, false);
+    }
 
+    /// <summary>
+    ///  Opens the two-step Switch modal without modifying current work.
+    /// </summary>
+    /// <param name="timeEntry">The active entry.</param>
+    /// <returns>The modal lifetime task.</returns>
+    private async Task CurrentActivity_OnSwitch(TimeEntry? timeEntry)
+    {
+        await this.OpenCurrentActivityDialog(timeEntry, true);
     }
 
     /// <summary>
@@ -152,14 +166,13 @@ public partial class MyDayPage : CbPageBase
     ///  A task that represents the asynchronous operation.</returns>
     async Task ResumeWork_Click(MyDayActivitySummary summary)
     {
-        await WorkLauncherSvc!.StartWork(
+        await WorkLauncherSvc.StartWork(
             summary.WorkItem,
             dlgTimeEntryEditor!,
             SessionService!.User!,
             DialogSvc!,
-            EventCallback.Factory.Create<TimeEntry>(
-                this,
-                TimeEntry_OnSaved));
+            EventCallback.Factory.Create<TimeEntry>(this, TimeEntry_OnSaved)
+        );
     }
 
     /// <summary>
@@ -193,7 +206,7 @@ public partial class MyDayPage : CbPageBase
         // WHAT: Refresh the layout and request a UI re-render. This will update the Footer component
         //  to reflect the current active time entry.
         await AppLayout.Refresh();
-        //StateHasChanged();
+        await this.InvokeAsync(this.StateHasChanged);
     }
 
     /// <summary>
@@ -337,4 +350,38 @@ public partial class MyDayPage : CbPageBase
     }
 
     #endregion methods
+
+    #region private
+
+    /// <summary>
+    ///  Opens the workflow modal with dismissal disabled during persistence.
+    /// </summary>
+    /// <param name="entry">The current entry.</param>
+    /// <param name="switchActivity">Whether to select replacement work after completion.</param>
+    /// <param name="cancellationToken">Cancels before opening the modal.</param>
+    /// <returns>The modal lifetime task.</returns>
+    private async Task OpenCurrentActivityDialog(TimeEntry? entry, bool switchActivity,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (entry == null) return;
+
+
+        string title = switchActivity ? "Switch Activity" : "Stop Activity";
+        var parameters = new Dictionary<string, object?> {
+                             [nameof(CurrentActivityDialog.Entry)] = entry,
+                             [nameof(CurrentActivityDialog.SwitchActivity)] = switchActivity,
+                             [nameof(CurrentActivityDialog.OnSaved)] = EventCallback.Factory.Create<TimeEntry>(this, this.TimeEntry_OnSaved)
+                         };
+        var options    = new DialogOptions() {
+                             Width = "56rem",
+                             ShowClose = false,
+                             CloseDialogOnEsc = false,
+                             CloseDialogOnOverlayClick = false
+                         };
+
+        await base.DialogSvc.OpenAsync<CurrentActivityDialog>(title, parameters, options);
+    }
+
+    #endregion private
 }

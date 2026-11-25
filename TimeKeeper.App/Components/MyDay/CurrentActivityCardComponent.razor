@@ -1,44 +1,63 @@
-﻿@if (ActiveTimeEntry != null)
+@if (this.ActiveTimeEntry is { } entry)
 {
     <RadzenCard style="@($"width:{this.Width}")" class="tz-current-activity tz-card tz-highlight">
 
         <RadzenStack Orientation="Orientation.Vertical" Gap=".5rem">
 
-            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+            @* Activity Header *@
+            <RadzenStack Orientation="Orientation.Horizontal" class="tz-actvity-header"
+                JustifyContent="JustifyContent.SpaceBetween" 
+                AlignItems="AlignItems.Center">
 
                 <h5> Current Activity </h5>
-                <div> Started: @ActiveTimeEntry.StartWork?.ToString("g") </div>
+                <div> Started: @entry.StartWork?.ToString("g") </div>
 
             </RadzenStack>
+            
+            @* Workitem Details *@
             <RadzenStack Orientation="Orientation.Horizontal" class="tz-workitem-details">
 
-                <RadzenIcon Icon="@ActiveTimeEntry.WorkItem?.Type?.Icon" class="tz-workitem-icon"></RadzenIcon>
-
+                <RadzenIcon Icon="@entry.WorkItem?.Type?.Icon" class="tz-workitem-icon"></RadzenIcon>
                 <RadzenStack Orientation="Orientation.Vertical" 
                     Gap="0" 
                     JustifyContent="JustifyContent.Center"
                     class="tz-workitem-meta">
-                    <h5 style="padding:0;"> @($"{ActiveTimeEntry.WorkItem?.Title}") </h5>
+                    <h5 style="padding:0;"> @($"{entry.WorkItem?.Title}") </h5>
                     <div class="tz-project-fineprint">
-                        <span>@ActiveTimeEntry.WorkItem?.DisplayIdentifier</span>
-                        <span class="tz-shortname">@ActiveTimeEntry.WorkItem?.Project.ShortName</span>
+                        <span>@entry.WorkItem?.DisplayIdentifier</span>
+                        <span class="tz-shortname">@entry.WorkItem?.Project.ShortName</span>
                     </div>
                 </RadzenStack>
+
             </RadzenStack>
 
-            <RadzenStack Orientation="Orientation.Horizontal"
+            @* Elapsed Time *@
+            <RadzenStack Orientation="Orientation.Horizontal" class="tz-elapsed-timer"
+                Gap=".5rem" 
+                AlignItems="AlignItems.End">
+                <div>@this.ElapsedTimeDisplay</div>
+            </RadzenStack>
+
+            @* Action Buttons *@
+            <RadzenStack Orientation="Orientation.Horizontal" class="tz-action-buttons"
                 Gap="1rem"
                 JustifyContent="JustifyContent.End"
                 AlignItems="AlignItems.Center">
-                <RadzenButton id="btnStop" class="tz-button tz-icon tz-primary" 
-                    Icon="@GoogleIcons.Stop" Text="Stop Activity" Size="ButtonSize.Medium"
-                    Click="@(() => this.btnStop_OnClick(ActiveTimeEntry))">
+                <RadzenButton id="@this.StopButtonId"
+                              class="tz-button tz-icon tz-primary"
+                              Icon="@GoogleIcons.Stop"
+                              Text="Stop Activity"
+                              Size="@ButtonSize.Medium"
+                              Click="@(() => this.Stop_OnClick(entry))">
                 </RadzenButton>
-                <RadzenButton id="btnSwitch" class="tz-button tz-icon tz-secondary"
-                    Variant="Variant.Outlined"
-                    Icon="@GoogleIcons.SwapHorizontal" Text="Switch"/>
+                <RadzenButton id="@this.SwitchButtonId"
+                              class="tz-button tz-icon tz-secondary"
+                              Variant="@Variant.Outlined"
+                              Icon="@GoogleIcons.SwapHorizontal"
+                              Text="Switch"
+                              Click="@(() => this.OnSwitchActivityClick.InvokeAsync(entry))">
+                </RadzenButton>
             </RadzenStack>
-
 
         </RadzenStack>
 
