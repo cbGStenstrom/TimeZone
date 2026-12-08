@@ -32,6 +32,7 @@ namespace TimeKeeper.App.Api.DIServices.Extensiions
             services.AddScoped<ActivityInsightServiceOptions>();
             services.AddTransient<IActivityInsightService, ActivityInsightService>();
             services.AddTransient<IWorkItemTypeService, WorkItemTypeService>();
+            services.AddTransient<IWorkflowService, WorkflowService>();
             services.AddScoped<ProjectServiceOptions>();
             services.AddTransient<IProjectService, ProjectService>();
 
