@@ -1,4 +1,5 @@
 @import "css/Themes/TimekeeperCustom_Palette.min.css";
+@import "css/Themes/DesignTokens.css";
 
 @import "css/CbMarginCssClasses.min.css";
 @import "css/CbPaddingCssClasses.min.css";
@@ -15,5 +16,5 @@
 @import "styles/constructs/Grid_Assembled.min.css";
 
 .cb-vert-separator {
-    border-left: 1px solid rgba(0,0,0,.2);
+    border-left: 1px solid var(--color-border);
 }

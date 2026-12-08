@@ -138,3 +138,23 @@ obvious.
 
 Do not replace an existing Radzen component with native HTML unless the requested
 change explicitly requires it.
+
+## 10. Styling and theming
+The app will be re-themed globally, so styling must live in one place.
+Design tokens are in `TimeKeeper.App/wwwroot/css/Themes/DesignTokens.css`.
+
+- No inline `style=` attributes or Radzen `Style="..."` for color, font,
+  background, border or shadow. Use a shared CSS class or a token.
+- No one-off colors, fonts or pixel values in `.razor` or `.razor.css` files.
+  Raw values belong only in `DesignTokens.css` (or the palette file it builds on).
+- Use role-named CSS variables, never raw values: `--color-primary`,
+  `--surface-card`, `--font-heading`, `--color-border-subtle`. Name tokens by
+  what they are for, not by how they look (no `--color-green`).
+- Add a new token to `DesignTokens.css` when no existing role fits; its value
+  must equal the current look unless the task is explicitly a visual change.
+- Prefer Radzen components and their built-in parameters (`ButtonStyle`,
+  `TextStyle`, `Variant`) so a theme can restyle them globally.
+- Reuse shared components and classes (card, dialog, button, grid) instead of
+  copying markup. Extract a component when the same markup appears a third time.
+- Layout-only inline values (for example `width:100%`) should move to a shared
+  utility class (see the `cb-*` classes in `wwwroot/css`) when touched.

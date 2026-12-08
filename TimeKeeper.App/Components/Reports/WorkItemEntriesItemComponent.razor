@@ -15,7 +15,7 @@
         </div>
         @if (!this.IsInEditMode)
         {
-            <div style="font-size:.85rem;width:39rem;color:rgba(0,0,0,.5);" class="cb-margin-block-start-1rem cb-pad-inline-start-3.5rem">
+            <div style="font-size:.85rem;width:39rem;color:var(--color-text-muted);" class="cb-margin-block-start-1rem cb-pad-inline-start-3.5rem">
                 @((MarkupString)(this.Model.Accomplishment ?? string.Empty))
             </div>
         }

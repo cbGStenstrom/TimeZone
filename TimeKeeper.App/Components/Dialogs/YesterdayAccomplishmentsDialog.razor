@@ -11,7 +11,7 @@
         <div style="margin-bottom:1rem;">
             <div style="font-weight:600;">@($"{entry.StartWork:dddd MM/dd/yyyy} - {this.GetTimeSpanDisplay(entry)}")</div>
             <div style="font-size:.8rem;">@this.GetDurationDisplay(entry)</div>
-            <div style="margin-TOP:.5rem;padding-bottom:.5rem;border-bottom: 1px solid #E0E0E0;">
+            <div style="margin-TOP:.5rem;padding-bottom:.5rem;border-bottom: 1px solid var(--color-divider);">
                 <ul>
                     <li>@((MarkupString)entry.Accomplishment)</li>
                 </ul>
