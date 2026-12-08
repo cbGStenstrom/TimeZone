@@ -10,6 +10,8 @@ public static class WorkItemTypeMapper
         Description = e.Description,
         Icon = e.Icon,
         IsEnabled = e.IsEnabled,
+        WorkflowId = e.WorkflowId,
+        WorkflowName = e.Workflow?.Name,
         CreatedDate = e.CreatedDate,
         CreatedBy = e.CreatedBy,
         UpdatedDate = e.UpdatedDate,

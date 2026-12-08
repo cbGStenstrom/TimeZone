@@ -81,9 +81,20 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
 
         // WHAT: If the model is not new and all properties match the existing entity, return false to
         //  indicate that no changes were made.
-        if (!m.IsNew && entity.Name == m.Name && entity.Description == m.Description && entity.Icon == m.Icon && entity.IsEnabled == m.IsEnabled)
+        if (!m.IsNew && entity.Name == m.Name && entity.Description == m.Description && entity.Icon == m.Icon && entity.IsEnabled == m.IsEnabled && entity.WorkflowId == m.WorkflowId)
         {
             return false;
+        }
+
+        // WHAT: A workflow can only be newly assigned when it exists and is enabled.
+        var workflowChanged = !m.IsNew && entity.WorkflowId != m.WorkflowId;
+        if (m.WorkflowId != null && (m.IsNew || workflowChanged))
+        {
+            var workflow = await ctx.Workflows.AsNoTracking().SingleOrDefaultAsync(w => w.Id == m.WorkflowId, cToken);
+            if (workflow == null || !workflow.IsEnabled)
+            {
+                throw new InvalidOperationException("Select an enabled Workflow. The selected workflow may have changed; reopen the form to refresh choices.");
+            }
         }
 
         // WHAT: If the model is new, set the created date and created by properties, and add the entity
@@ -103,11 +114,21 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
         entity.Description = m.Description; 
         entity.Icon = m.Icon; 
         entity.IsEnabled = m.IsEnabled;
+        entity.WorkflowId = m.WorkflowId;
         entity.UpdatedDate = DateTime.UtcNow; 
         entity.UpdatedBy = request.User.Username;
 
-        // WHAT: Save the changes to the database and update the model's Id and IsNew properties. 
-        await Save(cToken); 
+        // WHAT: Save the type and, when its workflow changed, remap its activities in the same
+        //  transaction. Update the model's Id and IsNew properties afterwards.
+        await using var transaction = await ctx.Database.BeginTransactionAsync(cToken);
+        await Save(cToken);
+
+        if (workflowChanged)
+        {
+            await this.RemapActivities(entity.Id, m.WorkflowId, request.User.Username, cToken);
+        }
+
+        await transaction.CommitAsync(cToken);
         m.Id = entity.Id; 
         m.IsNew = false;
 
@@ -157,6 +178,36 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
     #endregion public methods
 
     #region helper methods
+
+    /// <summary>
+    ///  Places every activity of a type into the step of its new workflow, or clears the step.
+    /// </summary>
+    /// <remarks>
+    ///  Uses <see cref="Models.WorkflowRules.MapLegacyStatus"/> for each activity and writes a
+    ///  history row for every activity whose step changes.</remarks>
+    /// <param name="typeId">
+    ///  The Activity Type identifier.</param>
+    /// <param name="workflowId">
+    ///  The new workflow, or <see langword="null"/> to clear steps.</param>
+    /// <param name="user">
+    ///  The user name for history rows.</param>
+    /// <param name="ct">
+    ///  A token to monitor for cancellation.</param>
+    async Task RemapActivities(int typeId, int? workflowId, string user, CancellationToken ct)
+    {
+        var steps = await WorkflowStepSupport.LoadSteps(ctx, workflowId, ct);
+        var activities = await ctx.WorkItems.Where(w => w.WorkItemType == typeId).ToListAsync(ct);
+
+        foreach (var activity in activities)
+        {
+            var previous = activity.WorkflowStepId;
+            var target = steps == null ? null : Models.WorkflowRules.MapLegacyStatus(steps, activity.IsOpen, activity.IsInReview)?.Id;
+            activity.WorkflowStepId = target;
+            WorkflowStepSupport.AddHistory(ctx, activity.Id, previous, target, user);
+        }
+
+        await Save(ct);
+    }
 
     /// <summary>
     ///  Persists pending changes to the data store asynchronously.

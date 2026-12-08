@@ -64,6 +64,9 @@
     <Build Include="Tables\Projects.sql" />
     <Build Include="Tables\WorkItems.sql" />
     <Build Include="Tables\WorkItemTypes.sql" />
+    <Build Include="Tables\Workflows.sql" />
+    <Build Include="Tables\WorkflowSteps.sql" />
+    <Build Include="Tables\WorkItemWorkflowStepHistory.sql" />
     <None Include="Scripts\Deploy-018.ps1" />
     <None Include="Scripts\018-WorkItemTypes.sql" />
     <Build Include="Tables\TimeEntries.sql" />

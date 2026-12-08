@@ -4,6 +4,9 @@ namespace TimeKeeper.DataAccess.Entities;
 public partial class TimeKeeperDbContext
 {
     public virtual DbSet<WorkItemType> WorkItemTypes { get; set; } = null!;
+    public virtual DbSet<Workflow> Workflows { get; set; } = null!;
+    public virtual DbSet<WorkflowStep> WorkflowSteps { get; set; } = null!;
+    public virtual DbSet<WorkItemWorkflowStepHistory> WorkItemWorkflowStepHistory { get; set; } = null!;
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<WorkItemType>(e =>
@@ -24,5 +27,55 @@ public partial class TimeKeeperDbContext
         modelBuilder.Entity<WorkItem>().HasOne(w => w.Type).WithMany(t => t.WorkItems)
          .HasForeignKey(w => w.WorkItemType).IsRequired().OnDelete(DeleteBehavior.NoAction);
         modelBuilder.Entity<WorkItem>().HasIndex(w => w.WorkItemType);
+        modelBuilder.Entity<Workflow>(e =>
+        {
+            e.ToTable("Workflows", t => t.HasCheckConstraint("CK_Workflows_Name", "LEN(LTRIM(RTRIM(Name))) > 0"));
+            e.HasKey(w => w.Id);
+            e.Property(w => w.Id).UseIdentityColumn();
+            e.Property(w => w.Name).IsRequired().HasMaxLength(120).UseCollation("Latin1_General_100_CI_AS");
+            e.HasIndex(w => w.Name).IsUnique().HasDatabaseName("UQ_Workflows_Name");
+            e.Property(w => w.Description).HasMaxLength(1000);
+            e.Property(w => w.CreatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(w => w.UpdatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(w => w.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+            e.Property(w => w.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+        });
+        modelBuilder.Entity<WorkflowStep>(e =>
+        {
+            e.ToTable("WorkflowSteps", t => t.HasCheckConstraint("CK_WorkflowSteps_Name", "LEN(LTRIM(RTRIM(Name))) > 0"));
+            e.HasKey(s => s.Id);
+            e.Property(s => s.Id).UseIdentityColumn();
+            e.Property(s => s.Name).IsRequired().HasMaxLength(120).UseCollation("Latin1_General_100_CI_AS");
+            e.HasIndex(s => new { s.WorkflowId, s.Name }).IsUnique().HasDatabaseName("UQ_WorkflowSteps_Workflow_Name");
+            e.HasIndex(s => new { s.WorkflowId, s.SortOrder }).IsUnique().HasDatabaseName("UQ_WorkflowSteps_Workflow_SortOrder");
+            e.Property(s => s.CreatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(s => s.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+            e.Property(s => s.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+            e.HasOne(s => s.Workflow).WithMany(w => w.Steps).HasForeignKey(s => s.WorkflowId)
+             .HasConstraintName("FK_WorkflowSteps_Workflows").OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<WorkItemType>().HasOne(t => t.Workflow).WithMany(w => w.WorkItemTypes)
+         .HasForeignKey(t => t.WorkflowId).HasConstraintName("FK_WorkItemTypes_Workflows").OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkItemType>().HasIndex(t => t.WorkflowId).HasDatabaseName("IX_WorkItemTypes_WorkflowId");
+        modelBuilder.Entity<WorkItem>().HasOne(w => w.WorkflowStep).WithMany(s => s.WorkItems)
+         .HasForeignKey(w => w.WorkflowStepId).HasConstraintName("FK_WorkItems_WorkflowSteps").OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkItem>().HasIndex(w => w.WorkflowStepId).HasDatabaseName("IX_WorkItems_WorkflowStepId");
+        modelBuilder.Entity<WorkItemWorkflowStepHistory>(e =>
+        {
+            e.ToTable("WorkItemWorkflowStepHistory");
+            e.HasKey(h => h.Id);
+            e.Property(h => h.Id).UseIdentityColumn();
+            e.Property(h => h.ChangedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(h => h.ChangedUtc).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+            e.HasIndex(h => new { h.WorkItemId, h.ChangedUtc }).HasDatabaseName("IX_WorkItemWorkflowStepHistory_WorkItemId");
+            e.HasIndex(h => h.TimeEntryId).HasDatabaseName("IX_WorkItemWorkflowStepHistory_TimeEntryId");
+            e.HasOne<WorkItem>().WithMany().HasForeignKey(h => h.WorkItemId)
+             .HasConstraintName("FK_WorkItemWorkflowStepHistory_WorkItems").OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<WorkflowStep>().WithMany().HasForeignKey(h => h.FromWorkflowStepId)
+             .HasConstraintName("FK_WorkItemWorkflowStepHistory_FromStep").OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<WorkflowStep>().WithMany().HasForeignKey(h => h.ToWorkflowStepId)
+             .HasConstraintName("FK_WorkItemWorkflowStepHistory_ToStep").OnDelete(DeleteBehavior.NoAction);
+        });
     }
 }

@@ -61,6 +61,10 @@ public partial class WorkItem : ModelBase<WorkItem>
 
     public WorkItemType? Type { get; set; }
 
+    public int? WorkflowStepId { get; set; }
+
+    public WorkflowStep? WorkflowStep { get; set; }
+
 
 
     public DateTime CreatedDate { get; set; }
@@ -98,6 +102,7 @@ public partial class WorkItem : ModelBase<WorkItem>
             isDirty = (!isDirty) ? (this.IsBillable != this._snapshot.IsBillable) : isDirty;
             isDirty = (!isDirty) ? (this.IsInReview != this._snapshot.IsInReview) : isDirty;
             isDirty = (!isDirty) ? (this.WorkItemType != this._snapshot.WorkItemType) : isDirty;
+            isDirty = (!isDirty) ? (this.WorkflowStepId != this._snapshot.WorkflowStepId) : isDirty;
         }
         else
         {
@@ -139,6 +144,8 @@ public partial class WorkItem : ModelBase<WorkItem>
             this.IsBillable = base._snapshot.IsBillable;
             this.WorkItemType = base._snapshot.WorkItemType;
             this.Type = base._snapshot.Type;
+            this.WorkflowStepId = base._snapshot.WorkflowStepId;
+            this.WorkflowStep = base._snapshot.WorkflowStep;
         }
 
         // If any TimeEntries are defined then revert any changes made to them as well.
