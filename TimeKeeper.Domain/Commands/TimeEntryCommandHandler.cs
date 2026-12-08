@@ -41,12 +41,38 @@ namespace TimeKeeper.Domain.Commands
             entity.CreatedDate  = entity.UpdatedDate = DateTime.UtcNow;
             entity.LaborerId    = request.User.Id;
 
+            var stepId = await WorkflowStepSupport.ResolveRequestedStep(this._dbCtx, entity.WorkItemId, request.Model.WorkflowStepId, cancellationToken);
+
+            await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
             await this._dbCtx.TimeEntries.AddAsync(entity, cancellationToken);
             await this._dbCtx.SaveChangesAsync(cancellationToken);
+            await this.ApplyStep(entity, stepId, request.User.Username, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             result = entity.MapEntityToDomain();
+            result.WorkflowStepId = stepId;
 
             return result;
+        }
+
+        /// <summary>
+        ///  Moves the activity of a saved time entry to the requested step and records the history,
+        ///  inside the caller's transaction.
+        /// </summary>
+        /// <param name="entity">
+        ///  The saved time entry.</param>
+        /// <param name="stepId">
+        ///  The validated step, or <see langword="null"/> for no change.</param>
+        /// <param name="username">
+        ///  The user responsible.</param>
+        /// <param name="cToken">
+        ///  A token to monitor for cancellation.</param>
+        async Task ApplyStep(TimeEntry entity, int? stepId, string username, CancellationToken cToken)
+        {
+            if (stepId == null) return;
+
+            await WorkflowStepSupport.ApplyTimeEntryStep(this._dbCtx, entity.WorkItemId, stepId.Value, entity.Id, username, cToken);
+            await this._dbCtx.SaveChangesAsync(cToken);
         }
 
         public async Task<bool> Handle(DeleteTimeEntry request, CancellationToken cancellationToken)
@@ -78,6 +104,9 @@ namespace TimeKeeper.Domain.Commands
 
             if(entity != null)
             {
+                var stepId = await WorkflowStepSupport.ResolveRequestedStep(this._dbCtx, entity.WorkItemId, request.Model.WorkflowStepId, cancellationToken);
+
+                await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
                 entity.EndWork          = DateTime.UtcNow;
                 entity.UpdatedDate      = DateTime.UtcNow;
                 entity.UpdatedBy        = request.Username;
@@ -98,18 +127,11 @@ namespace TimeKeeper.Domain.Commands
                     }
                 }
 
-                try
-                {
-                    await this._dbCtx.SaveChangesAsync(cancellationToken);
-                }
-                catch
-                {
-                    // WHAT: Discard failed tracked values before another operation can save them.
-                    // WHY: A failed PR must not leak completion or review changes into a later save.
-                    this._dbCtx.ChangeTracker.Clear();
-                    throw;
-                }
+                await this._dbCtx.SaveChangesAsync();
+                await this.ApplyStep(entity, stepId, request.Username, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
                 result = entity.MapEntityToDomain();
+                result.WorkflowStepId = stepId;
             }
 
             return result;
@@ -144,20 +166,16 @@ namespace TimeKeeper.Domain.Commands
             entity.StartWork    = DateTime.UtcNow;
             entity.LaborerId    = request.User.Id;
 
-            try
-            {
-                await this._dbCtx.TimeEntries.AddAsync(entity, cancellationToken);
-                await this._dbCtx.SaveChangesAsync(cancellationToken);
-            }
-            catch
-            {
-                // WHAT: Discard the failed insert so an explicit retry cannot save two entries.
-                this._dbCtx.ChangeTracker.Clear();
-                throw;
-            }
+            var stepId = await WorkflowStepSupport.ResolveRequestedStep(this._dbCtx, entity.WorkItemId, request.Model.WorkflowStepId, cancellationToken);
 
+            await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
+            await this._dbCtx.TimeEntries.AddAsync(entity);
+            await this._dbCtx.SaveChangesAsync();
+            await this.ApplyStep(entity, stepId, request.User.Username, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             result = entity.MapEntityToDomain();
+            result.WorkflowStepId = stepId;
 
             return result;
         }
@@ -170,6 +188,9 @@ namespace TimeKeeper.Domain.Commands
 
             if (entity != null)
             {
+                var stepId = await WorkflowStepSupport.ResolveRequestedStep(this._dbCtx, request.Model.WorkItemId, request.Model.WorkflowStepId, cancellationToken);
+
+                await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
                 entity.StartWork = request.Model.StartWork?.ConvertLocalToUtc();
                 entity.EndWork = request.Model.EndWork?.ConvertLocalToUtc();
                 entity.Accomplishment = request.Model.Accomplishment;
@@ -178,7 +199,10 @@ namespace TimeKeeper.Domain.Commands
                 entity.UpdatedBy = request.User.Username;
 
                 await this._dbCtx.SaveChangesAsync();
+                await this.ApplyStep(entity, stepId, request.User.Username, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
                 result = entity.MapEntityToDomain();
+                result.WorkflowStepId = stepId;
             }
 
             return result;

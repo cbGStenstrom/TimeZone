@@ -116,7 +116,7 @@ public class WorkItemTypeSqlTests
         foreach (var table in new[] { "Projects", "Laborers", "WorkItems", "TimeEntries" })
         {
             var schema = File.ReadAllText(Path.Combine(RepositoryRoot(), "TimeKeeper.Data", "Tables", table + ".sql"));
-            if (table == "WorkItems") schema = schema.Replace("    CONSTRAINT FK_WorkItems_WorkItemTypes FOREIGN KEY (WorkitemType) REFERENCES dbo.WorkItemTypes(Id),", "").Split("GO")[0];
+            if (table == "WorkItems") schema = schema.Replace("    CONSTRAINT FK_WorkItems_WorkItemTypes FOREIGN KEY (WorkitemType) REFERENCES dbo.WorkItemTypes(Id),", "").Replace("    CONSTRAINT FK_WorkItems_WorkflowSteps FOREIGN KEY (WorkflowStepId) REFERENCES dbo.WorkflowSteps(Id),", "").Split("GO")[0];
             await db.Execute(schema);
         }
         await db.Execute("INSERT dbo.Projects(LongName,ShortName) VALUES('Legacy','Legacy'); INSERT dbo.Laborers(FirstName,Email,Username,Password) VALUES('Fixture','fixture@example.invalid','fixture','synthetic-fixture'); SET IDENTITY_INSERT dbo.WorkItems ON; INSERT dbo.WorkItems(ID,ProjectID,Title,WorkitemType) VALUES(10,1,'Zero',0),(11,1,'One',1),(12,1,'Two',2),(13,1,'Three',3),(14,1,'Four',4),(15,1,'Five',5); SET IDENTITY_INSERT dbo.WorkItems OFF; SET IDENTITY_INSERT dbo.TimeEntries ON; INSERT dbo.TimeEntries(ID,LaborerID,WorkItemID) VALUES(100,1,10),(101,1,15); SET IDENTITY_INSERT dbo.TimeEntries OFF;");

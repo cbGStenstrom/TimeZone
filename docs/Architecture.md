@@ -549,6 +549,18 @@ Avoid:
 
 ---
 
+## Workflow Step On Time Entries
+
+Time entries do not store a workflow step. When a time entry is created, updated,
+started or ended with a requested step, `TimeEntryCommandHandler` validates the step
+against the Activity type's workflow, then in one transaction saves the entry,
+updates the Activity's current step and writes a `WorkItemWorkflowStepHistory` row
+carrying the `TimeEntryId` (no foreign key, so it is written after the entry is
+inserted). A failure rolls back all three. `WorkflowStepSelector` renders the
+dropdown only when the Activity's type has a workflow.
+
+---
+
 ## Work Item Display Format
 
 Future activity display format:

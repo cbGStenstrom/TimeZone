@@ -29,6 +29,7 @@
             <RadzenPanelMenuItem Text="Settings"        Icon="settings"     class="cb-font-button" >
                 <RadzenPanelMenuItem Text="Project Mgr"         Icon="cases"    class="cb-font-button" Click="@((args) => { this.lnkProjectMgr_OnClick(); })" />
                 <RadzenPanelMenuItem Text="Activity Type Mgr"   Icon="category" class="cb-font-button" Click="@(() => NavigationMgr?.NavigateTo("/ActivityTypeManager"))" />
+                                <RadzenPanelMenuItem Text="Workflow Editor"     Icon="account_tree" class="cb-font-button" Click="@(() => NavigationMgr?.NavigateTo(PageUrls.WorkflowEditor))" />
             </RadzenPanelMenuItem>
 
         </RadzenPanelMenu>

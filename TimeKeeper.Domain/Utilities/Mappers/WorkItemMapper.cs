@@ -27,6 +27,7 @@ namespace TimeKeeper.Domain.Utilities.Mappers
                 Description = model.Description,
                 IsBillable = model.IsBillable,
                 WorkItemType = model.WorkItemType ?? throw new InvalidOperationException("Work Item Type is required."),
+                WorkflowStepId = model.WorkflowStepId,
             };
 
             if (model.TimeEntries != null)
@@ -61,6 +62,7 @@ namespace TimeKeeper.Domain.Utilities.Mappers
             entity.Description = model.Description;
             entity.IsBillable = model.IsBillable;
             entity.WorkItemType = model.WorkItemType ?? throw new InvalidOperationException("Work Item Type is required.");
+            entity.WorkflowStepId = model.WorkflowStepId;
 
             //if(entity.TimeEntries != null)
             //{
@@ -115,6 +117,8 @@ namespace TimeKeeper.Domain.Utilities.Mappers
                 IsBillable = entity.IsBillable,
                 WorkItemType = entity.WorkItemType,
                 Type = entity.Type?.MapEntityToDomain(),
+                WorkflowStepId = entity.WorkflowStepId,
+                WorkflowStep = entity.WorkflowStep?.MapEntityToDomain(),
             };
 
             if (entity.Project != null)

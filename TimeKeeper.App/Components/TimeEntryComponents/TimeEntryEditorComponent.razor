@@ -71,7 +71,12 @@
                     </RadzenDatePicker>
                 </div>
 
-            </RadzenStack>
+            <WorkflowStepSelector 
+                WorkItem="@this.LoadedTimeEntry.WorkItem"
+                Value="@this.LoadedTimeEntry.WorkflowStepId"
+                ValueChanged="@OnWorkflowStepChange" />
+
+        </RadzenStack>
 
             <RadzenHtmlEditor id="txAccomplishment"
                 @bind-Value="@this.LoadedTimeEntry.Accomplishment"

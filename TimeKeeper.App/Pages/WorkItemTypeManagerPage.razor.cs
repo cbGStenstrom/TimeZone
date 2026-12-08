@@ -19,9 +19,17 @@ public partial class WorkItemTypeManagerPage : CbPageBase
     [Inject]
     public IWorkItemTypeService TypeService { get; set; } = default!;
 
+    [Inject]
+    public IWorkflowService WorkflowSvc { get; set; } = default!;
+
     #endregion dependencies
 
     #region properties
+
+    /// <summary>
+    ///  Gets the enabled workflows that can be assigned to an Activity Type.
+    /// </summary>
+    private List<Workflow> Workflows { get; set; } = [];
 
     protected string? FilterText
     {
@@ -157,6 +165,7 @@ public partial class WorkItemTypeManagerPage : CbPageBase
     ///  A task that represents the asynchronous reload operation.</returns>
     private async Task ReloadWorkitemTypes() 
     {
+        this.Workflows = await this.WorkflowSvc.GetWorkflows(true);
         this._rows = await this.TypeService.GetTypes();
         this.FilterWorkItemTypes();
     }

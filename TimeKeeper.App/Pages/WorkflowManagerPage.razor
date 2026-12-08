@@ -1,0 +1,43 @@
+@using TimeKeeper.App.Components.WorkflowComponents
+@attribute [Route(PageUrls.WorkflowEditor)]
+@inherits CbPageBase
+@layout AppLayout
+<PageTitle>Workflow Editor</PageTitle>
+
+<div class="cb-workflow-editor">
+
+    @* Header *@
+    <AppLayoutHeaderComponent>
+        <h5 class="cb-margin-block-1px">Workflow Editor</h5>
+    </AppLayoutHeaderComponent>
+
+    @* Toolbar *@
+    <RadzenRow AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Start" Gap="1rem" Style="padding:1rem 1rem 1rem;">
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="@AlignItems.Center">
+            <RadzenButton Variant="Variant.Flat"
+                Text="Add New Workflow"
+                Icon="add"
+                Click="@this.btnAdd_OnClick">
+            </RadzenButton>
+        </RadzenStack>
+
+        <label>Filter: </label>
+        <RadzenTextBox @bind-Value="@this.FilterText"
+            Immediate="true"
+            Placeholder="Name or Description"
+            Style="width:30rem;">
+        </RadzenTextBox>
+
+    </RadzenRow>
+
+    @* Grid *@
+    <div style="margin: 0 1rem;">
+        <WorkflowGridComponent Workflows="@this.VisibleRows"
+            OnDelete="@this.WorkflowGrid_OnDelete"
+            OnEdit="@this.WorkflowGrid_OnEdit"
+            OnEnabledChanged="@this.WorkflowGrid_OnEnabledChanged">
+        </WorkflowGridComponent>
+    </div>
+
+</div>

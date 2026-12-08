@@ -8,6 +8,8 @@ public class WorkItemType
     public string? Description { get; set; }
     public string? Icon { get; set; }
     public bool IsEnabled { get; set; } = true;
+    public int? WorkflowId { get; set; }
+    public string? WorkflowName { get; set; }
     public int ActivityCount { get; set; }
     public DateTime CreatedDate { get; set; }
     public string CreatedBy { get; set; } = "";

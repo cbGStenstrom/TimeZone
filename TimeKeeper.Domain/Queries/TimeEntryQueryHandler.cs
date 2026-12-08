@@ -56,7 +56,8 @@ public class TimeEntryQueryHandler(TimeKeeperDbContext dbCtx) :
     {
         var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type)
                                            .Include(entry => entry.WorkItem)
-                                           .ThenInclude(workitem => workitem.Project) as IQueryable<DataAccess.Entities.TimeEntry>;
+                                           .ThenInclude(workitem => workitem.Project)
+                                           .Include(entry => entry.WorkItem).ThenInclude(workitem => workitem.WorkflowStep) as IQueryable<DataAccess.Entities.TimeEntry>;
 
         if (request.Filter != null)
         {
@@ -98,7 +99,8 @@ public class TimeEntryQueryHandler(TimeKeeperDbContext dbCtx) :
     {
         var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type)
                                            .Include(entry => entry.WorkItem)
-                                           .ThenInclude(workitem => workitem.Project) 
+                                           .ThenInclude(workitem => workitem.Project)
+                                           .Include(entry => entry.WorkItem).ThenInclude(workitem => workitem.WorkflowStep) 
                                            .Where(e=>e.Id == request.TimeEntryId) as IQueryable<DataAccess.Entities.TimeEntry>;
 
         var dd = query.ToList();
@@ -127,6 +129,7 @@ public class TimeEntryQueryHandler(TimeKeeperDbContext dbCtx) :
         var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type)
                                            .Include(entry => entry.WorkItem)
                                            .ThenInclude(workitem => workitem.Project)
+                                           .Include(entry => entry.WorkItem).ThenInclude(workitem => workitem.WorkflowStep)
                                            .Where(e => !e.EndWork.HasValue ) as IQueryable<DataAccess.Entities.TimeEntry>;
 
         DataAccess.Entities.TimeEntry? entity = await query.FirstOrDefaultAsync(cancellationToken);

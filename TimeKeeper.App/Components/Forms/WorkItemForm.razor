@@ -37,13 +37,13 @@
 			</RadzenColumn>
 			<RadzenColumn Size="10">
 				<RadzenDropDown Data="@this.WorkItemTypes"
-									@bind-Value="@this.WorkItem.WorkItemType"
+									Value="@this.WorkItem.WorkItemType"
+									ValueChanged="@this.ddlWorkItemType_OnValueChanged"
 									Name="ddlWorkItemType" TextProperty="Name" ValueProperty="Id" TValue="int?"
 									Open="@RefreshWorkItemTypes"
 									Style="width:100%;"
 									Placeholder="Select Type"
-									AllowClear="false"
-									Change="@Form_OnChange">
+									AllowClear="false">
 				</RadzenDropDown>
 				@if (RetainsDisabledType)
                 { <div>Current type: @WorkItem.Type!.Name (Disabled). Preserved unless an enabled replacement is selected.</div> }
@@ -55,6 +55,32 @@
 				}
 			</RadzenColumn>
 		</RadzenRow>
+
+		@* Workflow Step *@
+		@if (this.SelectedWorkflow != null)
+		{
+			<RadzenRow AlignItems="AlignItems.Center">
+				<RadzenColumn Size="2">
+					<RadzenLabel Text="Workflow Step" Component="ddlWorkflowStep"></RadzenLabel>
+				</RadzenColumn>
+				<RadzenColumn Size="10">
+					<RadzenDropDown Data="@this.SelectedWorkflow.Steps.OrderBy(step => step.SortOrder).ToList()"
+									Value="@this.WorkItem.WorkflowStepId"
+									ValueChanged="@this.ddlWorkflowStep_OnValueChanged"
+									Name="ddlWorkflowStep" TextProperty="Name" ValueProperty="Id" TValue="int?"
+									Style="width:100%;"
+									Placeholder="Select Step"
+									AllowClear="false">
+					</RadzenDropDown>
+					@if (this.WorkItem.WorkflowStepId == null)
+					{
+						<RadzenText TextStyle="TextStyle.Caption" Style="@(this.ShowValidation ? "color:var(--rz-danger);" : "")">
+							Select the step this Activity is in for the @this.SelectedWorkflow.Name workflow.
+						</RadzenText>
+					}
+				</RadzenColumn>
+			</RadzenRow>
+		}
 
         @* Activity Number *@
         <RadzenRow AlignItems="AlignItems.Center">
