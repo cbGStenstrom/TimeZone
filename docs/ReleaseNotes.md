@@ -105,6 +105,18 @@ Upgrade Process
 
 ---
 
+#### FEAT-026
+
+Workflow Support - Time Entry and Start Work Step (slice 6)
+
+- Time entry editors, Start Work and End Work show a Workflow Step dropdown only when the Activity's type has a workflow
+- The dropdown lists the workflow steps in order and is preselected to the Activity's current step; any step may be chosen
+- The step change is saved with the time entry in one transaction and recorded in the step history with the linked time entry
+- A step that does not belong to the Activity type's workflow is rejected
+- Database: uses the workflow tables added earlier in FEAT-026 (see the Upgrade Guide)
+
+---
+
 ### Enhancements
 
 #### Documentation Foundation

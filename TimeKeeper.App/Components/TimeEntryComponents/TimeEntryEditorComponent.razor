@@ -67,6 +67,10 @@
 
         </RadzenStack>
 
+        <WorkflowStepSelector WorkItem="@this.LoadedTimeEntry.WorkItem"
+            Value="@this.LoadedTimeEntry.WorkflowStepId"
+            ValueChanged="@OnWorkflowStepChange" />
+
         <RadzenHtmlEditor id="txAccomplishment"
             @bind-Value="@this.LoadedTimeEntry.Accomplishment" 
             Style="height:20rem"
