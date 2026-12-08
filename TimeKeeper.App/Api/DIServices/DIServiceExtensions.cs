@@ -31,6 +31,7 @@ namespace TimeKeeper.App.Api.DIServices.Extensiions
             services.AddHttpClient<ILlmClient, OpenAiLlmClient>();
             services.AddScoped<ActivityInsightServiceOptions>();
             services.AddTransient<IActivityInsightService, ActivityInsightService>();
+            services.AddTransient<IDashboardInsightService, DashboardInsightService>();
             services.AddTransient<IWorkItemTypeService, WorkItemTypeService>();
             services.AddTransient<IWorkflowService, WorkflowService>();
             services.AddScoped<ProjectServiceOptions>();
