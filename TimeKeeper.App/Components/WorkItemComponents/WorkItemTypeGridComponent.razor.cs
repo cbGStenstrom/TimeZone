@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Radzen;
 using Radzen.Blazor;
 using System.Data;
 using TimeKeeper.App.Api.Services;
 using TimeKeeper.App.Components.Dialogs;
+using TimeKeeper.App.Components.Forms;
 using TimeKeeper.Domain.Models;
 
 namespace TimeKeeper.App.Components.WorkItemComponents
@@ -22,6 +23,9 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         [Parameter]
         public IEnumerable<WorkItemType> WorkItemTypes { get; set; } = [];
 
+        [Parameter]
+        public IEnumerable<Workflow> Workflows { get; set; } = [];
+
         #endregion parameters
 
         #region properties
@@ -30,6 +34,10 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         #region fields
 
         protected WorkItemType? EditableDataItem;
+
+        private int? _originalWorkflowId;
+
+        private string? _originalWorkflowName;
 
         protected RadzenDataGrid<WorkItemType> DataGrid = default!;
 
@@ -62,6 +70,7 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         /// <param name="dataItem">The work item type dataItem to cancel editing for.</param>
         private void btnCancel_OnClick(WorkItemType dataItem)
         {
+            this.RestoreWorkflow(dataItem);
             this.EditableDataItem = null;
             this.DataGrid.CancelEditRow(dataItem);
         }
@@ -104,10 +113,13 @@ namespace TimeKeeper.App.Components.WorkItemComponents
             {
                 if(this.EditableDataItem != null)
                 {
+                    this.RestoreWorkflow(this.EditableDataItem);
                     this.DataGrid?.CancelEditRow(this.EditableDataItem);
                     this.EditableDataItem = null;
                 }
 
+                this._originalWorkflowId = dataItem.WorkflowId;
+                this._originalWorkflowName = dataItem.WorkflowName;
                 this.DataGrid?.EditRow(dataItem);
                 this.EditableDataItem = dataItem;
                 return;
@@ -137,6 +149,14 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         ///  A task that represents the asynchronous update click operation.</returns>
         private async Task btnUpdate_OnClick(WorkItemType datatem)
         {
+            // WHAT: Confirm a workflow change when the type already has activities.
+            // WHY: The change automatically assigns or clears the step of every existing activity.
+            if (this.IsWorkflowChangeOfUsedType(datatem))
+            {
+                var newName = this.Workflows.FirstOrDefault(w => w.Id == datatem.WorkflowId)?.Name;
+                if (await this.Confirm(WorkflowChangeMessage.Build(datatem.ActivityCount, newName)) != true) return;
+            }
+
             if(this.OnUpdate.HasDelegate)
             {
                 await this.OnUpdate.InvokeAsync(datatem);
@@ -146,6 +166,45 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         #endregion event handlers
 
         #region private
+
+        /// <summary>
+        ///  Gets the workflows offered for a type in the edit dropdown.
+        /// </summary>
+        /// <param name="dataItem">
+        ///  The type being edited.</param>
+        /// <returns>
+        ///  The enabled workflows plus the type's current workflow when it is disabled.</returns>
+        private List<Workflow> GetWorkflowChoices(WorkItemType dataItem)
+        {
+            return WorkflowChoiceBuilder.Build(this.Workflows, dataItem);
+        }
+
+        /// <summary>
+        ///  Determines whether the edited type changed workflow while having existing activities.
+        /// </summary>
+        /// <param name="dataItem">
+        ///  The type being saved.</param>
+        /// <returns>
+        ///  <see langword="true"/> when confirmation is required.</returns>
+        private bool IsWorkflowChangeOfUsedType(WorkItemType dataItem)
+        {
+            return ReferenceEquals(dataItem, this.EditableDataItem)
+                && dataItem.ActivityCount > 0
+                && dataItem.WorkflowId != this._originalWorkflowId;
+        }
+
+        /// <summary>
+        ///  Restores the workflow the type had when editing started.
+        /// </summary>
+        /// <param name="dataItem">
+        ///  The type whose edit is abandoned.</param>
+        private void RestoreWorkflow(WorkItemType dataItem)
+        {
+            if (!ReferenceEquals(dataItem, this.EditableDataItem)) return;
+
+            dataItem.WorkflowId = this._originalWorkflowId;
+            dataItem.WorkflowName = this._originalWorkflowName;
+        }
 
         /// <summary>
         ///  Displays a confirmation dialog for an activity type action.
