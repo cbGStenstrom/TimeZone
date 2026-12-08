@@ -97,12 +97,12 @@ public class WorkItemTypeSqlTests
     {
         await using var db = await IsolatedDatabase.Create(); await using var ctx = db.Context(); await ctx.Database.EnsureCreatedAsync();
         // EnsureCreated uses the EF model, which does not define defaults for these required flags.
-        await ctx.Database.ExecuteSqlRawAsync("INSERT dbo.WorkItemTypes(Name,IsEnabled) VALUES('Unique',1); INSERT dbo.Projects(LongName,ShortName) VALUES('P','P'); INSERT dbo.WorkItems(ProjectID,Title,WorkitemType,IsBillable,IsInReview,IsComplete,IsDeployed) SELECT 1,'Existing',Id,0,0,0,0 FROM dbo.WorkItemTypes;");
+        await ctx.Database.ExecuteSqlRawAsync("INSERT dbo.WorkItemTypes(Name,IsEnabled) VALUES('Unique',1); INSERT dbo.Projects(LongName,ShortName) VALUES('P','P'); INSERT dbo.WorkItems(ProjectID,Title,WorkitemType,IsBillable,IsInReview,IsComplete,IsDeployed,ExcludeFromRollup) SELECT 1,'Existing',Id,0,0,0,0,0 FROM dbo.WorkItemTypes;");
         await Assert.ThrowsAsync<SqlException>(() => db.Execute("DELETE dbo.WorkItemTypes"));
         Assert.Equal(1, await ctx.WorkItems.CountAsync());
-        var orphan = await Assert.ThrowsAsync<SqlException>(() => db.Execute("INSERT dbo.WorkItems(ProjectID,Title,WorkitemType,IsBillable,IsInReview,IsComplete,IsDeployed) VALUES(1,'Orphan',9999,0,0,0,0)"));
+        var orphan = await Assert.ThrowsAsync<SqlException>(() => db.Execute("INSERT dbo.WorkItems(ProjectID,Title,WorkitemType,IsBillable,IsInReview,IsComplete,IsDeployed,ExcludeFromRollup) VALUES(1,'Orphan',9999,0,0,0,0,0)"));
         Assert.Equal(547, orphan.Number);
-        var missingType = await Assert.ThrowsAsync<SqlException>(() => db.Execute("INSERT dbo.WorkItems(ProjectID,Title,WorkitemType,IsBillable,IsInReview,IsComplete,IsDeployed) VALUES(1,'Null',NULL,0,0,0,0)"));
+        var missingType = await Assert.ThrowsAsync<SqlException>(() => db.Execute("INSERT dbo.WorkItems(ProjectID,Title,WorkitemType,IsBillable,IsInReview,IsComplete,IsDeployed,ExcludeFromRollup) VALUES(1,'Null',NULL,0,0,0,0,0)"));
         Assert.Equal(515, missingType.Number);
         await Assert.ThrowsAsync<SqlException>(() => db.Execute("INSERT dbo.WorkItemTypes(Name,IsEnabled) VALUES('unique',1)"));
         await Assert.ThrowsAsync<SqlException>(() => db.Execute("INSERT dbo.WorkItemTypes(Name,IsEnabled) VALUES('   ',1)"));
