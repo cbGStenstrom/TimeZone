@@ -1,0 +1,19 @@
+<RadzenCard class="cb-insight-tile">
+    <div class="cb-insight-tile-body">
+
+        <RadzenIcon
+            class="cb-insight-tile-icon"
+            Icon="@this.Icon">
+        </RadzenIcon>
+
+        <div>
+            <div class="cb-insight-tile-value">@this.Value</div>
+            <div class="cb-insight-tile-label">@this.Title</div>
+            @if (!string.IsNullOrEmpty(this.Subtitle))
+            {
+                <div class="cb-insight-tile-label">@this.Subtitle</div>
+            }
+        </div>
+
+    </div>
+</RadzenCard>

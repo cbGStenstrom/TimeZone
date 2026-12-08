@@ -45,11 +45,6 @@ namespace TimeKeeper.App.Pages
         DateOnly DateRangeEnd { get; set; }
 
         /// <summary>
-        /// Gets/Sets the collection of options available in the Date Range Drop Down List.
-        /// </summary>
-        Dictionary<string, string> DateRangeOptions { get; set; } = new Dictionary<string, string>();
-
-        /// <summary>
         /// Gets/Sets the date that represents the lower bounds of any date range lookups
         /// </summary>
         DateOnly DateRangeStart { get; set; }
@@ -60,15 +55,14 @@ namespace TimeKeeper.App.Pages
         bool PanelIsExpanded = false;
 
         /// <summary>
-        /// Get/Sets the Date selected in the Drop Down List box.
+        /// Gets/Sets the first date selected in the date picker.
         /// </summary>
-        DateTime SelectedDate { get; set; } = DateTime.Now;
+        DateTime StartDate { get; set; } = DateTime.Today;
 
         /// <summary>
-        /// Get/Set flag indicating whether the user has chosen Work Day or Work Week date range.
+        /// Gets/Sets the last date selected in the date picker.
         /// </summary>
-        string SelectedDateRangeOption { get; set; } = "DAY";
-
+        DateTime EndDate { get; set; } = DateTime.Today;
 
         int SelectedWorkItemId { get; set; }
 
@@ -83,20 +77,6 @@ namespace TimeKeeper.App.Pages
         #endregion events
 
         #region data
-
-        /// <summary>
-        ///  Loads the DateRange options property that are loaded into the Drop Down List.
-        /// </summary>
-        /// <returns></returns>
-        Task LoadDateRangeOptions()
-        {
-            this.DateRangeOptions = new Dictionary<string, string>{
-                { "DAY", "Work Day"},
-                { "WEEK", "Work Week"}
-            };
-
-            return Task.CompletedTask;
-        }
 
         /// <summary>
         ///  Asynchronously loads the time entry history for a specified work item within the current 
@@ -129,8 +109,7 @@ namespace TimeKeeper.App.Pages
 
         protected override async Task OnInitializedAsync()
         {
-            await this.LoadDateRangeOptions();
-            await this.SetWorkDayDateRange();
+            this.ApplyRange(DashboardDateRanges.Today(DateOnly.FromDateTime(DateTime.Today)));
         }
 
         protected override void OnAfterRender(bool firstRender)
@@ -142,16 +121,28 @@ namespace TimeKeeper.App.Pages
 
         #region event handlers
 
-        async void DatePicker_OnChange()
+        void DatePicker_OnChange()
         {
-            await this.SetDateRange();
-            base.StateHasChanged();
+            DateOnly start = this.StartDate.ToDateOnly();
+            DateOnly end   = this.EndDate.ToDateOnly();
+
+            // A reversed pair is swapped so the range is always valid.
+            this.ApplyRange(start <= end ? (start, end) : (end, start));
         }
 
-        async void DateRangeOption_OnChange()
+        void LastWeekButton_OnClick()
         {
-            await this.SetDateRange();
-            base.StateHasChanged();
+            this.ApplyRange(DashboardDateRanges.LastWeek(DateOnly.FromDateTime(DateTime.Today)));
+        }
+
+        void ThisWeekButton_OnClick()
+        {
+            this.ApplyRange(DashboardDateRanges.ThisWeek(DateOnly.FromDateTime(DateTime.Today)));
+        }
+
+        void TodayButton_OnClick()
+        {
+            this.ApplyRange(DashboardDateRanges.Today(DateOnly.FromDateTime(DateTime.Today)));
         }
 
         async void WorkSummary_OnItemClick(int workitemId)
@@ -190,64 +181,19 @@ namespace TimeKeeper.App.Pages
         }
 
         /// <summary>
-        /// Decides whether to set the Date range by Day or Work Week.
+        ///  Sets the date range, the pickers and the header label.
         /// </summary>
-        /// <returns></returns>
-        async Task SetDateRange()
+        /// <param name="range">The inclusive local date range.</param>
+        void ApplyRange((DateOnly Start, DateOnly End) range)
         {
-            switch (this.SelectedDateRangeOption.ToUpper())
-            {
-                case "WEEK":
-                    await SetWorkWeekDateRange();
-                    break;
-                default:
-                    await SetWorkDayDateRange();
-                    break;
-            }
-        }
+            this.DateRangeStart = range.Start;
+            this.DateRangeEnd   = range.End;
+            this.StartDate      = range.Start.ToDateTime(TimeOnly.MinValue);
+            this.EndDate        = range.End.ToDateTime(TimeOnly.MinValue);
 
-        /// <summary>
-        ///  Sets the Start and End dates of the Date Range to represent a single 24-hour day based 
-        ///  on the selected date.
-        /// </summary>
-        Task SetWorkDayDateRange()
-        {
-            DateRangeStart = this.SelectedDate.ToDateOnly();
-            DateRangeEnd = this.SelectedDate.ToDateOnly();
-
-            DateLabel = $"{DateRangeStart:dddd, dd MMMM yyyy}";
-
-            return Task.CompletedTask;
-        }
-
-        /// <summary>
-        ///  Sets the Start and End dates of the Date Range to represent a billing week (Sat - Fri)
-        ///  based on the selected date.
-        /// </summary>
-        Task SetWorkWeekDateRange()
-        {
-            // The work range starts on the Saturday prior to the SelectedDate
-            // 
-
-            DayOfWeek today = this.SelectedDate.DayOfWeek;
-
-            switch (today)
-            {
-                case DayOfWeek.Saturday:
-                    DateRangeStart = this.SelectedDate.ToDateOnly();
-                    break;
-                default:
-                    int offset = (((int)today) + 1) * -1;
-                    DateRangeStart = this.SelectedDate.AddDays(offset).ToDateOnly();
-                    break;
-
-            }
-
-            DateRangeEnd = DateRangeStart.AddDays(6);
-
-            DateLabel = $"{DateRangeStart:dddd, dd MMMM yyyy} -- {DateRangeEnd:dddd, dd MMMM yyyy}";
-
-            return Task.CompletedTask;
+            this.DateLabel = range.Start == range.End
+                ? $"{range.Start:dddd, dd MMMM yyyy}"
+                : $"{range.Start:dddd, dd MMMM yyyy} -- {range.End:dddd, dd MMMM yyyy}";
         }
 
         #endregion private
