@@ -31,7 +31,7 @@ namespace TimeKeeper.App
             builder.Services.AddScoped<SessionService>();
             builder.Services.AddScoped<BrowserStorageService>();
             builder.Services
-                .AddTimeKeeperDomainServices()
+                .AddTimeKeeperDomainServices(builder.Configuration)
                 .AddTimeKeeperDbServices(builder.Configuration);
 
             builder.Services.AddRadzenComponents();

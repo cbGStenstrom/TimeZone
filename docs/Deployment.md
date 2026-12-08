@@ -284,6 +284,57 @@ Do not hard-code:
 
 ---
 
+# Activity Insights (GPT) Configuration
+
+`ActivityInsightService` (FEAT-025) calls an OpenAI-compatible chat completions API. The
+default is GitHub Models (`https://models.github.ai/inference/chat/completions`, model
+`openai/gpt-4o-mini`). The API token is a secret: **never put it in `appsettings.json`, source
+control, or logs.**
+
+## Settings (`ActivityInsight` section)
+
+| Setting | Default | Notes |
+|---------|---------|-------|
+| `Enabled` | `true` | `false` disables all calls. |
+| `Endpoint` | GitHub Models URL | Change to switch provider. |
+| `Model` | `openai/gpt-4o-mini` | Model or Azure deployment name. |
+| `ApiKey` | none | Secret. See below. |
+| `AuthStyle` | `Bearer` | `ApiKeyHeader` sends the key in `ApiKeyHeaderName` (`api-key`) for Azure OpenAI. |
+| `TimeoutSeconds` / `MaxRetries` | `30` / `1` | Retries apply to HTTP 429, 5xx and connection errors. |
+| `MaxOutputTokens` / `Temperature` | `1000` / `0.2` | |
+| `MaxWorkItems` / `MaxAccomplishments` | `15` / `20` | Caps on prompt size. |
+| `IncludeAccomplishments` | `false` | Opt-in. When `false`, accomplishment free text is never sent. |
+| `NonWorkActivityTypeNames` | `PTO`, `Holiday` | Activity types ignored when finding the previous workday. |
+
+## Supplying the token
+
+GitHub Models needs a GitHub personal access token with the `models` permission. GitHub Models
+has free-tier rate limits; a 429 yields a failed (non-throwing) insight result.
+
+Development (User Secrets):
+
+```text
+dotnet user-secrets set "ActivityInsight:ApiKey" "<token>" --project TimeKeeper.App
+```
+
+Local install (per-user environment variable, double underscore maps to the section):
+
+```text
+setx ActivityInsight__ApiKey "<token>"
+```
+
+Restart the application after changing it. Without a key, insights return a failed result
+and no request is made.
+
+## Switching provider
+
+Change only settings, for example OpenAI: `Endpoint` =
+`https://api.openai.com/v1/chat/completions`, `Model` = `gpt-4o-mini`. Azure OpenAI: `Endpoint` =
+`https://<resource>.openai.azure.com/openai/deployments/<deployment>/chat/completions?api-version=<version>`,
+`AuthStyle` = `ApiKeyHeader`.
+
+---
+
 # Deployment Procedure
 
 ## Step 1

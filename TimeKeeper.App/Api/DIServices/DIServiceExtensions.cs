@@ -16,8 +16,21 @@ namespace TimeKeeper.App.Api.DIServices.Extensiions
         /// </summary>
         /// <param name="services"></param>
         /// <returns></returns>
-        public static IServiceCollection AddTimeKeeperDomainServices(this IServiceCollection services) 
+        public static IServiceCollection AddTimeKeeperDomainServices(this IServiceCollection services,
+                                                                     IConfiguration? configuration = null) 
         {
+            if (configuration != null)
+            {
+                services.Configure<ActivityInsightOptions>(configuration.GetSection(ActivityInsightOptions.SectionName));
+            }
+            else
+            {
+                services.AddOptions<ActivityInsightOptions>();
+            }
+
+            services.AddHttpClient<ILlmClient, OpenAiLlmClient>();
+            services.AddScoped<ActivityInsightServiceOptions>();
+            services.AddTransient<IActivityInsightService, ActivityInsightService>();
             services.AddTransient<IWorkItemTypeService, WorkItemTypeService>();
             services.AddScoped<ProjectServiceOptions>();
             services.AddTransient<IProjectService, ProjectService>();
