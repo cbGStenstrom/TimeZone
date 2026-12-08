@@ -16,6 +16,12 @@ public partial class TimeEntry : ModelBase<TimeEntry>
 
     public int WorkItemId { get; set; }
 
+    /// <summary>
+    ///  Gets or sets the workflow step the user wants the activity moved to when this entry is
+    ///  saved. It is not stored on the time entry; <see langword="null"/> requests no change.
+    /// </summary>
+    public int? WorkflowStepId { get; set; }
+
     public DateTime? StartWork { get; set; }
 
     public DateTime? EndWork { get; set; }
@@ -114,6 +120,7 @@ public partial class TimeEntry : ModelBase<TimeEntry>
             isDirty = (!isDirty) ? (this.Accomplishment != this._snapshot.Accomplishment) : isDirty;
             isDirty = (!isDirty) ? (this.LaborerId != this._snapshot.LaborerId) : isDirty;
             isDirty = (!isDirty) ? (this.WorkItemId != this._snapshot.WorkItemId) : isDirty;
+            isDirty = (!isDirty) ? (this.WorkflowStepId != this._snapshot.WorkflowStepId) : isDirty;
         }
 
         return isDirty;
@@ -148,6 +155,7 @@ public partial class TimeEntry : ModelBase<TimeEntry>
             this.UpdatedBy = base._snapshot.UpdatedBy;
             this.Id = base._snapshot.Id;
             this.WorkItemId = base._snapshot.WorkItemId;
+            this.WorkflowStepId = base._snapshot.WorkflowStepId;
             this.Accomplishment = base._snapshot.Accomplishment;
             this.EndWork= base._snapshot.EndWork;
             this.StartWork = base._snapshot.StartWork;

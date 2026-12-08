@@ -22,7 +22,33 @@ public partial class TimeEntryStartWorkComponent : CbComponentBase
 
     #region properties
 
-    int? SelectedWorkItemId { get; set; }
+    int? _selectedWorkItemId;
+
+    /// <summary>
+    ///  Gets or sets the selected activity; changing it discards a step chosen for the previous one.
+    /// </summary>
+    int? SelectedWorkItemId
+    {
+        get => this._selectedWorkItemId;
+        set
+        {
+            if (this._selectedWorkItemId == value) return;
+
+            this._selectedWorkItemId = value;
+            this.SelectedStepId = null;
+        }
+    }
+
+    /// <summary>
+    ///  Gets the selected activity, or <see langword="null"/> when none is selected.
+    /// </summary>
+    WorkItem? SelectedWorkItem => this.WorkItemList?.FirstOrDefault(w => w.Id == this.SelectedWorkItemId);
+
+    /// <summary>
+    ///  Gets or sets the workflow step chosen for the selected activity; <see langword="null"/>
+    ///  leaves the activity's step unchanged.
+    /// </summary>
+    int? SelectedStepId { get; set; }
 
     public TimeEntry? SelectedTimeEntry { get; set; }
 
@@ -92,6 +118,7 @@ public partial class TimeEntryStartWorkComponent : CbComponentBase
             {
                 LaborerId = user.Id,
                 WorkItemId = this.SelectedWorkItemId.Value,
+                WorkflowStepId = this.SelectedStepId,
             };
 
             this.SelectedTimeEntry = await base.TimeEntrySvc!.StartWorkOnWorkItem(model, user);

@@ -19,6 +19,8 @@
         ValueProperty="@nameof(WorkItem.Id)">
     </RadzenDropDown>
 
+    <WorkflowStepSelector WorkItem="@this.SelectedWorkItem" @bind-Value="@this.SelectedStepId" />
+
     <RadzenStack Orientation="@Orientation.Horizontal" JustifyContent="@JustifyContent.End" Gap="1rem">
         <RadzenButton Id="btnStartNow" Variant="@Variant.Text" Text="Start"  Click="@btnStartNow_OnClick"></RadzenButton>
         <RadzenButton Id="btnCancel"   Variant="@Variant.Text" Text="Cancel" Click="@btnCancel_OnClick"></RadzenButton>
