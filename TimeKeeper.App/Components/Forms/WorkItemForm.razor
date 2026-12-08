@@ -23,7 +23,7 @@
 
 				@if (this.WorkItem.ProjectId == 0 && this.ShowValidation)
 				{
-					<RadzenText TextStyle="TextStyle.Caption" Style="color:var(--rz-danger);">
+					<RadzenText TextStyle="TextStyle.Caption" Style="color:var(--color-danger);">
 						Project is required.
 					</RadzenText>
 				}
@@ -48,10 +48,10 @@
 				@if (RetainsDisabledType)
                 { <div>Current type: @WorkItem.Type!.Name (Disabled). Preserved unless an enabled replacement is selected.</div> }
                 @if (WorkItemTypes.Count == 0)
-                { <div style="color:var(--rz-danger)">No enabled Activity Types are available.</div> }
+                { <div style="color:var(--color-danger)">No enabled Activity Types are available.</div> }
                 @if (this.WorkItem.WorkItemType == null && this.ShowValidation)
 				{
-					<RadzenText TextStyle="TextStyle.Caption" Style="color:var(--rz-danger);">Work Item Type is required.</RadzenText>
+					<RadzenText TextStyle="TextStyle.Caption" Style="color:var(--color-danger);">Work Item Type is required.</RadzenText>
 				}
 			</RadzenColumn>
 		</RadzenRow>
@@ -74,7 +74,7 @@
 					</RadzenDropDown>
 					@if (this.WorkItem.WorkflowStepId == null)
 					{
-						<RadzenText TextStyle="TextStyle.Caption" Style="@(this.ShowValidation ? "color:var(--rz-danger);" : "")">
+						<RadzenText TextStyle="TextStyle.Caption" Style="@(this.ShowValidation ? "color:var(--color-danger);" : "")">
 							Select the step this Activity is in for the @this.SelectedWorkflow.Name workflow.
 						</RadzenText>
 					}
@@ -96,7 +96,7 @@
 
 				@if (string.IsNullOrWhiteSpace(this.WorkItem.ActivityNumber) && this.ShowValidation)
 				{
-					<RadzenText TextStyle="TextStyle.Caption"Style="color:var(--rz-danger);">
+					<RadzenText TextStyle="TextStyle.Caption"Style="color:var(--color-danger);">
 						Activity Number is required.
 					</RadzenText>
 				}
@@ -117,7 +117,7 @@
 
 				@if (string.IsNullOrWhiteSpace(this.WorkItem.Title) && this.ShowValidation)
 				{
-					<RadzenText TextStyle="TextStyle.Caption" Style="color:var(--rz-danger);">
+					<RadzenText TextStyle="TextStyle.Caption" Style="color:var(--color-danger);">
 						Title is required.
 					</RadzenText>
 				}

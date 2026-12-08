@@ -1,0 +1,50 @@
+/*
+  Design tokens (role-named CSS variables).
+  Single place to restyle the app. Values below reproduce the CURRENT look;
+  change a value here (or override it in a theme file loaded afterwards) to retheme.
+  Plain CSS on purpose: no .less source and no .min.css counterpart.
+  Rules for using these tokens are in docs/CodingStandards.md (section 10).
+*/
+:root {
+  /* Brand (see TimekeeperCustom_Palette.css for the raw palette) */
+  --color-primary: var(--tz-colors-primary);
+  --color-primary-highlight: var(--tz-colors-primary-highlight);
+  --color-on-primary: var(--tz-colors-on-primary);
+  --color-secondary: var(--tz-colors-secondary);
+  --color-accent-nav: #E35336;
+
+  /* Status */
+  --color-success: #038a0e;
+  --color-success-on-dark: #98fb98;
+  --color-danger: var(--rz-danger);
+
+  /* Text */
+  --color-text-on-dark: #FFF;
+  --color-text-muted: rgba(0, 0, 0, .5);
+
+  /* Surfaces */
+  --surface-app: var(--rz-base-dark);
+  --surface-muted: #E0E0E0;
+  --surface-hover: #f7f7f7;
+  --surface-overlay: rgba(0, 0, 0, .5);
+  --surface-nav: var(--cb-sidepanel-main-navigation-panel-bg);
+
+  /* Borders and shadows */
+  --color-divider: #E0E0E0;
+  --color-border-subtle: rgba(0, 0, 0, .1);
+  --color-border: rgba(0, 0, 0, .2);
+  --shadow-footer: 0 -1px 2px rgba(0, 0, 0, .2);
+
+  /* Fonts */
+  --font-ui: var(--rz-text-font-family);
+  --font-heading: var(--rz-text-font-family);
+  --font-data: monospace;
+  --font-brand: "Ramaraja", serif;
+
+  /* Radius */
+  --radius-button: .25rem;
+  --radius-card: .6rem;
+
+  /* Layout */
+  --size-grid-row-height: 2.75rem;
+}
