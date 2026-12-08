@@ -1,0 +1,19 @@
+@namespace TimeKeeper.App.Components
+
+@if (this.Steps.Count > 0)
+{
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem">
+        <RadzenLabel Text="Workflow Step" Component="ddlWorkflowStep"></RadzenLabel>
+        <RadzenDropDown Data="@this.Steps"
+                        Value="@this.DisplayedStepId"
+                        ValueChanged="@this.ddlWorkflowStep_OnValueChanged"
+                        Name="ddlWorkflowStep"
+                        TextProperty="Name"
+                        ValueProperty="Id"
+                        TValue="int?"
+                        Style="min-width:14rem;"
+                        Placeholder="Select Step"
+                        AllowClear="false">
+        </RadzenDropDown>
+    </RadzenStack>
+}

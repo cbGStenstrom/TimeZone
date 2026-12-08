@@ -36,6 +36,7 @@
                     <RadzenHtmlEditorBackground />
                     <RadzenHtmlEditorRemoveFormat />
                 </RadzenHtmlEditor>
+                <WorkflowStepSelector WorkItem="@this.Model.WorkItem" @bind-Value="@this.Model.WorkflowStepId" />
                 <RadzenStack Orientation="@Orientation.Horizontal" Gap=".5rem;" JustifyContent="@JustifyContent.End">
                     <RadzenButton 
                         Text="Cancel"

@@ -32,6 +32,8 @@
 
         <p>Hours Worked: @this.ActiveTimeEntry.HoursWorked</p>
 
+        <WorkflowStepSelector WorkItem="@this.ActiveTimeEntry.WorkItem" @bind-Value="@this.ActiveTimeEntry.WorkflowStepId" />
+
         <RadzenHtmlEditor @bind-Value="@this.ActiveTimeEntry.Accomplishment" Style="height:20rem"></RadzenHtmlEditor>
 
         

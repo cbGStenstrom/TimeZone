@@ -237,6 +237,11 @@ TimeZone Database
 
 Review generated script before execution.
 
+FEAT-026 (workflow support) adds the workflow, workflow step and
+`WorkItemWorkflowStepHistory` tables and columns. Publish or compare the
+database project to the production database before deploying the application;
+the time entry and Start Work workflow step features fail without them.
+
 ---
 
 ## Method 2 – Upgrade Script

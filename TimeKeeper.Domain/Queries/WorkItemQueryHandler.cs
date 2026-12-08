@@ -74,7 +74,7 @@ namespace TimeKeeper.Domain.Queries
                 }
             }
 
-            List<WorkItem> entities = await query.Include(e => e.Type).Include(e => e.Project).ToListAsync();
+            List<WorkItem> entities = await query.Include(e => e.Type).Include(e => e.WorkflowStep).Include(e => e.Project).ToListAsync();
 
             List<Models.WorkItem> results = new List<Models.WorkItem>();
             foreach(WorkItem entity in entities)

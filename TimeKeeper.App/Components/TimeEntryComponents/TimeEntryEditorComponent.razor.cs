@@ -321,6 +321,25 @@ public partial class TimeEntryEditorComponent : CbComponentBase
     }
 
     /// <summary>
+    ///  Records the workflow step the user chose for the activity; it is applied when the time
+    ///  entry is saved.
+    /// </summary>
+    /// <param name="stepId">
+    ///  The selected step identifier.
+    /// </param>
+    private async Task OnWorkflowStepChange(int? stepId)
+    {
+        if (this.LoadedTimeEntry == null) return;
+
+        this.LoadedTimeEntry.WorkflowStepId = stepId;
+
+        if (this.LoadedTimeEntryChanged.HasDelegate)
+        {
+            await this.LoadedTimeEntryChanged.InvokeAsync(this.LoadedTimeEntry);
+        }
+    }
+
+    /// <summary>
     /// Handles changes to the selected work item and updates the associated time entry accordingly.
     /// </summary>
     /// <remarks>
@@ -343,6 +362,8 @@ public partial class TimeEntryEditorComponent : CbComponentBase
             this.LoadedTimeEntry.WorkItem   = item;
             this.LoadedTimeEntry.WorkItemId = item.Id;
 
+            // A step chosen for the previous activity does not apply to the new one.
+            this.LoadedTimeEntry.WorkflowStepId = null;
             // If the StartWork of the TimeEntry is undefined then let's set it to a default value.
             // The EndWork property is ok to be left NULL as the user may be creating a new active
             // TimeEntry. 
@@ -438,42 +459,23 @@ public partial class TimeEntryEditorComponent : CbComponentBase
     /// </returns>
     private bool TimeEntryIsValid()
     {
-        //return await Task.Run(()=> {
+        bool isValid = true;
+        if (this.LoadedTimeEntry == null)
+        {
+            isValid = false;
+        }
 
-            bool isValid = true;
-        //    var notificationMessage = new NotificationMessage()
-        //    {
-        //        Severity = NotificationSeverity.Error,
-        //        Summary = "Time Entry btnSave_OnClick Failed",
-        //        Duration = 5000,
-        //        CloseOnClick = true
-        //    };
+        else if(this.LoadedTimeEntry.WorkItemId == default(int))
+        {
+            isValid = false;
+        }
 
-            if (this.LoadedTimeEntry == null)
-            {
-                isValid = false;
-                //notificationMessage.Detail = "The Time Entry cannot be null. Initialize the Time Entry to save.";
-            }
+        else if(!this.LoadedTimeEntry.IsValid())
+        {
+            isValid = false;
+        }
 
-            else if(this.LoadedTimeEntry.WorkItemId == default(int))
-            {
-                isValid = false;
-                //notificationMessage.Detail = "The Time Entry must be associated with a Workitem.";
-            }
-
-            else if(!this.LoadedTimeEntry.IsValid())
-            {
-                isValid = false;
-                //notificationMessage.Detail = "The Time Entry is not valid.";
-            }
-
-            //if(!isValid)
-            //{
-            //    base.NotificationSvc.Notify(notificationMessage);
-            //}
-
-            return isValid;
-        //});
+        return isValid;
     }
 
     #endregion private
@@ -534,6 +536,13 @@ public partial class TimeEntryEditorComponent : CbComponentBase
         // btnSave_OnClick the TimeEntry record
         //
         await this.SaveTimeEntry(loadedTimeEntry);
+
+        // The save moved the activity to the chosen step, so keep the in-memory activity in step
+        // or the update below would move it back.
+        if (loadedTimeEntry.WorkflowStepId != null && loadedTimeEntry.WorkItem != null)
+        {
+            loadedTimeEntry.WorkItem.WorkflowStepId = loadedTimeEntry.WorkflowStepId;
+        }
 
         // If the user clicked on the "Submit for Review" Button update the WorkItem status
         //
