@@ -1,4 +1,4 @@
-﻿namespace TimeKeeper.App.Api.Enums;
+namespace TimeKeeper.App.Api.Enums;
 
 public static class PageUrls
 {
@@ -11,4 +11,5 @@ public static class PageUrls
     public const string TestPage = "/TestPage";
     public const string TimeEntryManager = "/TimeEntryManager";
     public const string WorkItemManager = "/WorkItemManager";
+    public const string WorkflowEditor = "/WorkflowEditor";
 }
