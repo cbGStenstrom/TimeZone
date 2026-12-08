@@ -91,9 +91,14 @@ public partial class YesterdayAccomplishmentsCardComponent : ComponentBase
         return time;
     }
 
+    /// <summary>
+    ///  Formats the identifier and optional title without trailing whitespace.
+    /// </summary>
+    /// <param name="activity">The summary to display.</param>
+    /// <returns>The activity label.</returns>
     private string GetDisplayName(MyDayActivitySummary activity)
     {
-        return $"{activity.ActivityIdentifier} {activity.ActivityTitle}";
+        return $"{activity.ActivityIdentifier} {activity.ActivityTitle}".TrimEnd();
     }
 
     private void InitializeCardCssStyle()

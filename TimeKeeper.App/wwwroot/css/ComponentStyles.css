@@ -99,3 +99,7 @@
   font-size: 1.5em;
   line-height: 1em;
 }
+.tz-current-activity.tz-card.tz-highlight .tz-elapsed-timer {
+  font-size: 3rem;
+  font-family: monospace;
+}

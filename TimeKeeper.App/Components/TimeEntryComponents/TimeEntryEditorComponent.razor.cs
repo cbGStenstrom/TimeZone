@@ -35,7 +35,19 @@ public partial class TimeEntryEditorComponent : CbComponentBase
     public EventCallback<TimeEntry> OnSaveClicked { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether dialog action buttons are displayed.
+    ///  Gets or sets whether selection is locked during the parent workflow's persistence.
+    /// </summary>
+    [Parameter]
+    public bool SelectionDisabled { get; set; }
+
+    /// <summary>
+    ///  Gets or sets whether only the existing WorkItem selector is displayed.
+    /// </summary>
+    [Parameter]
+    public bool SelectionOnly { get; set; }
+
+    /// <summary>
+    ///  Gets or sets a value indicating whether dialog action buttons are displayed.
     /// </summary>
     [Parameter]
     public bool ShowDialogButtons { get; set; } = false;

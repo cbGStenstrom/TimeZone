@@ -61,6 +61,7 @@ public class MyDayYesterdayIntegrationTests
             context.Services.AddSingleton(Proxy<ILaborerService>((method, _) => throw new InvalidOperationException(method.Name)));
             context.Services.AddSingleton(new SessionService { User = signedIn ? user : null });
             context.Services.AddScoped<DialogService>();
+            context.Services.AddScoped<ContextMenuService>();
             context.Services.AddScoped<NotificationService>();
             context.Services.AddSingleton<IWorkLauncherService>(launcher);
 

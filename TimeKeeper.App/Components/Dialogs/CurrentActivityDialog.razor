@@ -1,0 +1,62 @@
+@inherits CbComponentBase
+
+<RadzenStack Orientation="@Orientation.Vertical"
+             Gap="1rem">
+
+
+    @if (this.SelectingWork)
+    {
+        <TimeEntryEditorComponent LoadedTimeEntry="@this.Selection"
+            LoadedTimeEntryChanged="@this.Selection_OnChanged"
+            SelectionDisabled="@(this.IsBusy || this.StartedEntry != null)"
+            SelectionOnly="@true">
+        </TimeEntryEditorComponent>
+    }
+    else
+    {
+        <RadzenHtmlEditor id="@this.EditorId"
+            @bind-Value="@this.Accomplishment"
+            Disabled="@(this.IsBusy || this.CompletedEntry != null)"
+            Style="height:20rem">
+        </RadzenHtmlEditor>
+    }
+
+    <RadzenStack 
+        Orientation="@Orientation.Horizontal"
+        JustifyContent="@JustifyContent.End"
+        Gap="1rem">
+
+        @if (this.SelectingWork)
+        {
+            <RadzenButton 
+                Text="Start Work"
+                ButtonType="@ButtonType.Button"
+                Disabled="@(this.IsBusy || !this.HasValidSelection)"
+                Click="@this.Start_OnClick">
+            </RadzenButton>
+        }
+        else
+        {
+            <RadzenButton 
+                Text="@(this.SwitchActivity ? "Next" : "Stop")"
+                ButtonType="@ButtonType.Button"
+                Disabled="@this.IsBusy"
+                Click="@(() => this.CompleteAsync(false))">
+            </RadzenButton>
+
+            <RadzenButton 
+                Text="Submit As PR"
+                ButtonType="@ButtonType.Button"
+                Disabled="@(this.IsBusy || this.CompletedEntry != null)"
+                Click="@(() => this.CompleteAsync(true))">
+            </RadzenButton>
+        }
+
+        <RadzenButton Text="Cancel"
+            ButtonType="@ButtonType.Button"
+            Disabled="@this.IsBusy"
+            Variant="@Variant.Outlined"
+            Click="@this.Cancel_OnClick">
+        </RadzenButton>
+    </RadzenStack>
+</RadzenStack>
