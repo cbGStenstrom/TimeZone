@@ -95,6 +95,28 @@
             </EditTemplate>
         </RadzenDataGridColumn>
 
+        @* Workflow *@
+        <RadzenDataGridColumn TItem="WorkItemType"
+            Property="@nameof(WorkItemType.WorkflowName)"
+            Title="Workflow"
+            Width="180px">
+            <Template Context="workItemType">
+                @(workItemType.WorkflowName ?? "None")
+            </Template>
+            <EditTemplate Context="workItemType">
+                <RadzenDropDown Data="@this.GetWorkflowChoices(workItemType)"
+                    @bind-Value="@workItemType.WorkflowId"
+                    TValue="int?"
+                    TextProperty="@nameof(Workflow.Name)"
+                    ValueProperty="@nameof(Workflow.Id)"
+                    Name="ddlGridWorkflow"
+                    Placeholder="None"
+                    AllowClear="true"
+                    Style="width:100%;">
+                </RadzenDropDown>
+            </EditTemplate>
+        </RadzenDataGridColumn>
+
         @* Activity Count*@
         <RadzenDataGridColumn TItem="WorkItemType" TextAlign="@TextAlign.Center"
             Property="@nameof(WorkItemType.ActivityCount)" 
