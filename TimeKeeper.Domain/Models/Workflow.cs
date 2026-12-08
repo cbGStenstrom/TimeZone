@@ -52,6 +52,11 @@ public class Workflow
     public List<WorkflowStep> Steps { get; set; } = [];
 
     /// <summary>
+    ///  Gets the number of steps in the workflow.
+    /// </summary>
+    public int StepCount => this.Steps.Count;
+
+    /// <summary>
     ///  Gets or sets the date the workflow was created.
     /// </summary>
     public DateTime CreatedDate { get; set; }

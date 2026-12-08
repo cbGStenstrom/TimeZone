@@ -1,0 +1,85 @@
+@using System.Globalization
+
+@inherits CbComponentBase
+
+<RadzenDataGrid TItem="Workflow"
+    Data="@this.Workflows"
+    AllowSorting="true"
+    AllowColumnResize="true"
+    Density="Density.Compact">
+    <Columns>
+
+        @* Actions *@
+        <RadzenDataGridColumn Filterable="false"
+            Sortable="false"
+            TextAlign="TextAlign.Right"
+            Frozen="true"
+            FrozenPosition="FrozenColumnPosition.Right"
+            Width="80px">
+            <Template Context="workflow">
+                <RadzenButton Icon="edit"
+                    ButtonStyle="ButtonStyle.Primary"
+                    Variant="Variant.Text"
+                    Size="ButtonSize.Small"
+                    Click="@(() => this.btnEdit_OnClick(workflow))">
+                </RadzenButton>
+                <RadzenButton Icon="delete"
+                    ButtonStyle="ButtonStyle.Danger"
+                    Variant="Variant.Text"
+                    Size="ButtonSize.Small"
+                    Click="@(() => this.btnDelete_OnClick(workflow))">
+                </RadzenButton>
+            </Template>
+        </RadzenDataGridColumn>
+
+        @* Name *@
+        <RadzenDataGridColumn TItem="Workflow"
+            Property="@nameof(Workflow.Name)"
+            Title="Name"
+            Width="220px">
+        </RadzenDataGridColumn>
+
+        @* Description *@
+        <RadzenDataGridColumn TItem="Workflow"
+            Property="@nameof(Workflow.Description)"
+            Title="Description">
+        </RadzenDataGridColumn>
+
+        @* Step count *@
+        <RadzenDataGridColumn TItem="Workflow"
+            TextAlign="@TextAlign.Center"
+            Property="@nameof(Workflow.StepCount)"
+            Title="Steps"
+            Width="100px">
+            <Template Context="workflow">
+                @(workflow.StepCount.ToString("#,0", CultureInfo.InvariantCulture))
+            </Template>
+        </RadzenDataGridColumn>
+
+        @* Activity types in use *@
+        <RadzenDataGridColumn TItem="Workflow"
+            TextAlign="@TextAlign.Center"
+            Property="@nameof(Workflow.ActivityTypeCount)"
+            Title="Activity Types"
+            Width="140px">
+            <Template Context="workflow">
+                @(workflow.ActivityTypeCount.ToString("#,0", CultureInfo.InvariantCulture))
+            </Template>
+        </RadzenDataGridColumn>
+
+        @* Enabled *@
+        <RadzenDataGridColumn TItem="Workflow"
+            TextAlign="@TextAlign.Center"
+            Property="@nameof(Workflow.IsEnabled)"
+            Title="Enabled"
+            Width="100px">
+            <Template Context="workflow">
+                <RadzenSwitch Value="@workflow.IsEnabled"
+                    Name="swEnabled"
+                    Change="@(enabled => this.swEnabled_OnChange(workflow, enabled))">
+                </RadzenSwitch>
+            </Template>
+        </RadzenDataGridColumn>
+
+    </Columns>
+</RadzenDataGrid>

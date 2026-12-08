@@ -1,0 +1,87 @@
+@inherits CbComponentBase
+
+<RadzenStack Gap="1rem">
+
+    @* Workflow details *@
+    <RadzenFormField Text="Name">
+        <RadzenTextBox @bind-Value="@this.Draft.Name"
+            Name="txtWorkflowName"
+            MaxLength="120">
+        </RadzenTextBox>
+    </RadzenFormField>
+
+    <RadzenFormField Text="Description">
+        <RadzenTextArea @bind-Value="@this.Draft.Description"
+            Name="txtWorkflowDescription"
+            MaxLength="1000"
+            Rows="2">
+        </RadzenTextArea>
+    </RadzenFormField>
+
+    @* Steps *@
+    <RadzenText TextStyle="TextStyle.Subtitle2">Steps (@this.Draft.Steps.Count of @Workflow.MaxSteps)</RadzenText>
+
+    @for (var index = 0; index < this.Draft.Steps.Count; index++)
+    {
+        var position = index;
+        var step = this.Draft.Steps[position];
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" class="cb-workflow-step">
+            <RadzenText>@(position + 1).</RadzenText>
+            <RadzenTextBox @bind-Value="@step.Name"
+                Name="@($"txtStep{position}")"
+                MaxLength="120"
+                Style="flex:1;">
+            </RadzenTextBox>
+            <RadzenButton Icon="arrow_upward"
+                Name="@($"btnStepUp{position}")"
+                Variant="Variant.Text"
+                Size="ButtonSize.Small"
+                Disabled="@(position == 0)"
+                Click="@(() => this.btnMoveUp_OnClick(position))">
+            </RadzenButton>
+            <RadzenButton Icon="arrow_downward"
+                Name="@($"btnStepDown{position}")"
+                Variant="Variant.Text"
+                Size="ButtonSize.Small"
+                Disabled="@(position == this.Draft.Steps.Count - 1)"
+                Click="@(() => this.btnMoveDown_OnClick(position))">
+            </RadzenButton>
+            <RadzenButton Icon="delete"
+                Name="@($"btnStepDelete{position}")"
+                ButtonStyle="ButtonStyle.Danger"
+                Variant="Variant.Text"
+                Size="ButtonSize.Small"
+                Click="@(() => this.btnDeleteStep_OnClick(position))">
+            </RadzenButton>
+        </RadzenStack>
+    }
+
+    <RadzenButton Text="Add Step"
+        Icon="add"
+        Name="btnAddStep"
+        Variant="Variant.Outlined"
+        Disabled="@(this.Draft.Steps.Count >= Workflow.MaxSteps)"
+        Click="@this.btnAddStep_OnClick">
+    </RadzenButton>
+
+    @if (this.Error != null)
+    {
+        <div role="alert" style="color:var(--rz-danger)">@this.Error</div>
+    }
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenButton Text="Save"
+            Name="btnSave"
+            Click="@this.btnSave_OnClick"
+            Disabled="@this.Busy">
+        </RadzenButton>
+        <RadzenButton Text="Cancel"
+            Name="btnCancel"
+            ButtonStyle="ButtonStyle.Light"
+            Click="@this.btnCancel_OnClick"
+            Disabled="@this.Busy">
+        </RadzenButton>
+    </RadzenStack>
+
+</RadzenStack>
