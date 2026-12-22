@@ -78,6 +78,35 @@ public class WorkflowTests
         Assert.Null(WorkflowRules.MapLegacyStatus([], true, false));
     }
 
+    [Theory]
+    [InlineData("In Review", true)]
+    [InlineData("  in review ", true)]
+    [InlineData("IN REVIEW", true)]
+    [InlineData("In Progress", false)]
+    [InlineData("Code Review", false)]
+    public void ResolveIsInReviewMakesStepAuthoritative(string stepName, bool expected)
+    {
+        var step = new WorkflowStep { Name = stepName };
+        Assert.Equal(expected, WorkflowRules.ResolveIsInReview(step, !expected));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResolveIsInReviewKeepsCurrentValueWithoutStep(bool current)
+    {
+        Assert.Equal(current, WorkflowRules.ResolveIsInReview(null, current));
+    }
+
+    [Fact]
+    public void FindStepByNameMatchesExactNameIgnoringCaseAndReturnsNullWhenMissing()
+    {
+        var steps = Steps("New", "in progress", "Code Review");
+        Assert.Equal(101, WorkflowRules.FindStepByName(steps, WorkflowRules.InProgressStepName)?.Id);
+        Assert.Null(WorkflowRules.FindStepByName(steps, WorkflowRules.InReviewStepName));
+        Assert.Null(WorkflowRules.FindStepByName(null, WorkflowRules.InReviewStepName));
+    }
+
     [Fact]
     public void WorkItemDirtyAndRevertTrackWorkflowStep()
     {

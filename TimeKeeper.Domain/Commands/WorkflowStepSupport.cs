@@ -89,6 +89,8 @@ internal static class WorkflowStepSupport
     {
         var workItem = await ctx.WorkItems.FirstAsync(w => w.Id == workItemId, cToken);
         var previous = workItem.WorkflowStepId;
+        var step = await ctx.WorkflowSteps.AsNoTracking().FirstOrDefaultAsync(s => s.Id == stepId, cToken);
+        workItem.IsInReview = Models.WorkflowRules.ResolveIsInReview(step?.MapEntityToDomain(), workItem.IsInReview);
         if (previous == stepId) return;
 
         workItem.WorkflowStepId = stepId;

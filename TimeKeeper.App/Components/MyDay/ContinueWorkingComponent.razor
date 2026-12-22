@@ -21,35 +21,11 @@
                     AlignItems="@AlignItems.Center"
                     Style="max-width:60%;">
 
-                    <RadzenMenu class="tz-popup-menu">
-                        <RadzenMenuItem Icon="more_vert" class="tz-popup-menu-button">
-
-                            <RadzenMenuItem Text="Resume Actvity" 
-                                Value="1" 
-                                Icon="play_arrow" 
-                                Click="@(args => ResumeWork_OnClick(activity))">
-                            </RadzenMenuItem>
-
-                            <RadzenMenuItem Text="Show Notes"
-                                Value="4"
-                                Icon="notes"
-                                Click="@(args => ShowNotes_OnClick(activity))">
-                            </RadzenMenuItem>
-                            
-                            <RadzenMenuItem Text="Submit As PR"   
-                                Value="2" 
-                                Icon="fact_check" 
-                                Visible="@this.ShowSubmitPrMenuItem(activity)">
-                            </RadzenMenuItem>
-
-                            <RadzenMenuItem Text="Reactivate Work Item" 
-                                Value="3" 
-                                Icon="undo" 
-                                Visible="@this.ShowReactivateMenuItem(activity)">
-                            </RadzenMenuItem>
-
-                        </RadzenMenuItem>
-                    </RadzenMenu>
+                    <ActivityActionsMenu WorkItem="@activity.WorkItem"
+                        ActiveTimeEntry="@this.ActiveTimeEntry"
+                        OnStartActivity="@(_ => this.ResumeWork_OnClick(activity))"
+                        OnChanged="@this.OnActivityChanged">
+                    </ActivityActionsMenu>
 
                     <RadzenIcon Icon="@activity.WorkItem?.Type?.Icon" style="margin-right:.5rem;"></RadzenIcon>
 

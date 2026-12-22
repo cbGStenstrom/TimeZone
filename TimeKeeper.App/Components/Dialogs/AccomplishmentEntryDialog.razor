@@ -1,0 +1,35 @@
+@inherits CbComponentBase
+
+<RadzenStack Orientation="@Orientation.Vertical"
+             Gap="1rem">
+
+    @if (this.ShowEditor)
+    {
+        <RadzenHtmlEditor id="@this.EditorId"
+            @bind-Value="@this.Accomplishment"
+            class="tz-accomplishment-editor">
+        </RadzenHtmlEditor>
+    }
+    else
+    {
+        <div>No accomplishment is recorded for an activity that is not running.</div>
+    }
+
+    <RadzenStack
+        Orientation="@Orientation.Horizontal"
+        JustifyContent="@JustifyContent.End"
+        Gap="1rem">
+
+        <RadzenButton
+            Text="@this.ConfirmText"
+            ButtonType="@ButtonType.Button"
+            Click="@this.Confirm_OnClick">
+        </RadzenButton>
+
+        <RadzenButton Text="Cancel"
+            ButtonType="@ButtonType.Button"
+            Variant="@Variant.Outlined"
+            Click="@this.Cancel_OnClick">
+        </RadzenButton>
+    </RadzenStack>
+</RadzenStack>

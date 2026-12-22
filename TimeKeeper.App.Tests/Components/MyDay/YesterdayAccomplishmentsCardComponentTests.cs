@@ -134,7 +134,7 @@ public class YesterdayAccomplishmentsCardComponentTests
             component.Render(parameters => parameters.Add(item => item.Entries,
                 [new() { Accomplishment = " " }]));
             Assert.Empty(component.FindAll("li"));
-            Assert.Contains("No accomplishments recorded for this work item.", component.Markup);
+            Assert.Contains("No accomplishments for this Activity have been recorded yet", component.Markup);
         }
     }
 
@@ -163,6 +163,8 @@ public class YesterdayAccomplishmentsCardComponentTests
     {
         var context = new BunitContext();
         context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
+        context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
         context.JSInterop.Setup<string>("Radzen.openDialog", _ => true).SetResult(string.Empty);
         context.JSInterop.SetupVoid("Radzen.closeDialog", _ => true).SetVoidResult();
 

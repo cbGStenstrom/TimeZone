@@ -103,3 +103,6 @@
   font-size: 3rem;
   font-family: monospace;
 }
+.tz-accomplishment-editor {
+  height: var(--size-editor-height);
+}

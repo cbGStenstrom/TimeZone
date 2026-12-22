@@ -5,7 +5,65 @@ namespace TimeKeeper.Domain.Models;
 /// </summary>
 public static class WorkflowRules
 {
+    #region constants
+
+    /// <summary>
+    ///  The name of the step that marks an activity as being in progress.
+    /// </summary>
+    public const string InProgressStepName = "In Progress";
+
+    /// <summary>
+    ///  The name of the step that marks an activity as being in review.
+    /// </summary>
+    public const string InReviewStepName = "In Review";
+
+    #endregion constants
+
     #region public
+
+    /// <summary>
+    ///  Finds the step with the given name, ignoring case and surrounding whitespace.
+    /// </summary>
+    /// <param name="steps">
+    ///  The workflow steps, or <see langword="null"/> when there is no workflow.</param>
+    /// <param name="name">
+    ///  The step name to find.</param>
+    /// <returns>
+    ///  The matching step, or <see langword="null"/> when there is none.</returns>
+    public static WorkflowStep? FindStepByName(IEnumerable<WorkflowStep>? steps, string name)
+    {
+        return steps?.FirstOrDefault(s => IsNamed(s, name));
+    }
+
+    /// <summary>
+    ///  Determines whether a step is the "In Review" step (exact name, case-insensitive).
+    /// </summary>
+    /// <param name="step">
+    ///  The step to test, or <see langword="null"/>.</param>
+    /// <returns>
+    ///  <see langword="true"/> when the step is the "In Review" step.</returns>
+    public static bool IsReviewStep(WorkflowStep? step)
+    {
+        return IsNamed(step, InReviewStepName);
+    }
+
+    /// <summary>
+    ///  Resolves the <c>IsInReview</c> flag an activity must have after being placed on a step.
+    /// </summary>
+    /// <remarks>
+    ///  <c>IsInReview</c> is kept only for compatibility. With a workflow step the step is
+    ///  authoritative: "In Review" gives <see langword="true"/>, any other step gives
+    ///  <see langword="false"/>. Without a step the current value is kept.</remarks>
+    /// <param name="step">
+    ///  The step the activity is placed on, or <see langword="null"/> when it has none.</param>
+    /// <param name="currentIsInReview">
+    ///  The flag value to keep when there is no step.</param>
+    /// <returns>
+    ///  The flag value to store.</returns>
+    public static bool ResolveIsInReview(WorkflowStep? step, bool currentIsInReview)
+    {
+        return step == null ? currentIsInReview : IsReviewStep(step);
+    }
 
     /// <summary>
     ///  Chooses the step an existing activity is automatically placed in.
@@ -73,4 +131,22 @@ public static class WorkflowRules
     }
 
     #endregion public
+
+    #region private
+
+    /// <summary>
+    ///  Determines whether a step has the given name, ignoring case and surrounding whitespace.
+    /// </summary>
+    /// <param name="step">
+    ///  The step to test, or <see langword="null"/>.</param>
+    /// <param name="name">
+    ///  The expected name.</param>
+    /// <returns>
+    ///  <see langword="true"/> when the names match.</returns>
+    private static bool IsNamed(WorkflowStep? step, string name)
+    {
+        return step != null && string.Equals(step.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase);
+    }
+
+    #endregion private
 }

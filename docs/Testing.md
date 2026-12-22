@@ -118,3 +118,8 @@ The initial examples need neither browser-dependent JavaScript nor end-to-end
 application workflows. bUnit is sufficient for their deterministic coverage.
 Defer Playwright to a later ticket with a specific browser integration or end-to-end
 requirement; this change installs no browser binaries or hosting fixtures.
+
+## Activity actions popup (FEAT-028)
+
+The popup, menu-item provider, and every host of ActivityActionsMenu are covered in TimeKeeper.App.Tests. Hosts register services through ActivityMenuTestServices.Register and set up the Radzen.createMenu JS module. Review-state rules are covered in TimeKeeper.Domain.Tests (WorkflowTests and TimeEntryWorkflowStepSqlTests).
+

@@ -19,6 +19,11 @@
                          JustifyContent="@JustifyContent.SpaceBetween"
                          Gap="1rem">
                 <RadzenStack Orientation="@Orientation.Horizontal" AlignItems="@AlignItems.Center">
+                    <ActivityActionsMenu WorkItem="@activity.WorkItem"
+                        ActiveTimeEntry="@this.ActiveTimeEntry"
+                        OnStartActivity="@(_ => this.OnResumeWorkClicked.InvokeAsync(activity))"
+                        OnChanged="@this.OnActivityChanged">
+                    </ActivityActionsMenu>
                     <RadzenButton Icon="play_arrow"
                         title="Continue Working"
                         Variant="@Variant.Text"

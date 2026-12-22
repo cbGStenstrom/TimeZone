@@ -16,6 +16,7 @@ public class ContinueWorkingComponentTests
         using (var context = new BunitContext())
         {
             context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
             context.Services.AddScoped<ContextMenuService>();
             context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
             var activities = CreateActivities();
@@ -34,7 +35,7 @@ public class ContinueWorkingComponentTests
             Assert.Single(component.FindComponents<RadzenCard>());
             Assert.NotEmpty(component.FindComponents<RadzenStack>());
             Assert.Equal(2, component.FindAll("button").Count);
-            Assert.Collection(component.FindComponents<RadzenMenuItem>().Where(item => item.Instance.Text == "Resume Actvity"),
+            Assert.Collection(component.FindComponents<RadzenMenuItem>().Where(item => item.Instance.Text == "Start Activity"),
                 item => AssertResumeMenuItem(item.Instance), item => AssertResumeMenuItem(item.Instance));
         }
     }
@@ -45,6 +46,7 @@ public class ContinueWorkingComponentTests
         using (var context = new BunitContext())
         {
             context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
             context.Services.AddScoped<ContextMenuService>();
             context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
             var activities = CreateActivities();
@@ -57,7 +59,7 @@ public class ContinueWorkingComponentTests
             Assert.Empty(received);
             component.FindAll(".rz-navigation-menu")[1]
                 .QuerySelectorAll(".rz-navigation-item-link")
-                .Single(item => item.TextContent.Contains("Resume Actvity")).Click();
+                .Single(item => item.TextContent.Contains("Start Activity")).Click();
 
             Assert.Same(activities[1], Assert.Single(received));
         }
@@ -69,6 +71,7 @@ public class ContinueWorkingComponentTests
         using (var context = new BunitContext())
         {
             context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
             context.Services.AddScoped<ContextMenuService>();
             context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
             var activities = CreateActivities();
@@ -78,7 +81,7 @@ public class ContinueWorkingComponentTests
             component.FindAll("button")[0].Click();
             component.FindAll(".rz-navigation-menu")[0]
                 .QuerySelectorAll(".rz-navigation-item-link")
-                .Single(item => item.TextContent.Contains("Resume Actvity")).Click();
+                .Single(item => item.TextContent.Contains("Start Activity")).Click();
             Assert.Equal(2, component.FindAll("button").Count);
 
             component.Render(parameters => parameters.Add(item => item.Activities, [activities[1]]));
@@ -101,8 +104,7 @@ public class ContinueWorkingComponentTests
     private static void AssertResumeMenuItem(RadzenMenuItem item)
     {
         Assert.Equal("play_arrow", item.Icon);
-        Assert.Equal("Resume Actvity", item.Text);
-        Assert.Equal(1, item.Value);
+        Assert.Equal("Start Activity", item.Text);
         Assert.True(item.Click.HasDelegate);
     }
 
