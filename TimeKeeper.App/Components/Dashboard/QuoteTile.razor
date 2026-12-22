@@ -1,0 +1,14 @@
+<div class="cb-quote-tile">
+
+    <div class="cb-quote-text">@this.Quote</div>
+
+    <svg class="cb-quote-illustration" viewBox="0 0 200 200" aria-hidden="true">
+        @foreach (Gear gear in this.Gears)
+        {
+            <path class="cb-gear" d="@this.BuildGearPath(gear)"></path>
+            <circle class="cb-gear-detail" cx="@gear.CenterX" cy="@gear.CenterY" r="@(gear.InnerRadius * 0.6)"></circle>
+            <circle class="cb-gear-detail" cx="@gear.CenterX" cy="@gear.CenterY" r="@(gear.InnerRadius * 0.15)"></circle>
+        }
+    </svg>
+
+</div>

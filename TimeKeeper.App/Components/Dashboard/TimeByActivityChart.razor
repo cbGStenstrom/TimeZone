@@ -1,0 +1,46 @@
+<RadzenCard class="cb-insight-tile">
+    <h6>Time by activity</h6>
+
+    @if (this.Insight == null || this.Insight.Series.Count == 0)
+    {
+        <div class="cb-insight-tile-label">No at-work time in this range.</div>
+    }
+    else
+    {
+        <div class="cb-chart-panel-body">
+
+            <div class="cb-chart-panel-chart">
+                <RadzenChart>
+                    @foreach (DashboardActivitySeriesDto series in this.Insight.Series)
+                    {
+                        <RadzenStackedColumnSeries
+                            Data="@this.GetPoints(series)"
+                            CategoryProperty="Label"
+                            Fill="@this.GetFill(series)"
+                            Title="@series.Name"
+                            ValueProperty="Hours">
+                        </RadzenStackedColumnSeries>
+                    }
+                    <RadzenLegend Visible="false"></RadzenLegend>
+                    <RadzenValueAxis Formatter="@TimeByActivityChart.FormatHours">
+                        <RadzenGridLines Visible="true"></RadzenGridLines>
+                    </RadzenValueAxis>
+                </RadzenChart>
+            </div>
+
+            <div class="cb-chart-legend">
+                @foreach (DashboardActivitySeriesDto series in this.Insight.Series)
+                {
+                    <div class="cb-chart-legend-row">
+                        <span class="cb-chart-legend-name">
+                            <span class="cb-chart-legend-swatch @this.GetSwatchClass(series)"></span>
+                            @series.Name
+                        </span>
+                        <b>@DashboardInsightCalculator.FormatDuration(series.TotalMinutes)</b>
+                    </div>
+                }
+            </div>
+
+        </div>
+    }
+</RadzenCard>

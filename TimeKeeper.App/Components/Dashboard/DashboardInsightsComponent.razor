@@ -1,0 +1,62 @@
+<div class="cb-dashboard-grid">
+
+    <div class="cb-dashboard-stats">
+
+        <InsightTile
+            Icon="schedule"
+            Title="At-work time"
+            Value="@DashboardInsightCalculator.FormatDuration(this.Insight?.TotalMinutes ?? 0)">
+        </InsightTile>
+
+        @if (this.ShowDailyAverage)
+        {
+            <InsightTile
+                Icon="bar_chart"
+                Title="Daily average"
+                Value="@DashboardInsightCalculator.FormatDuration(this.Insight!.DailyAverageMinutes)">
+            </InsightTile>
+        }
+
+        <WorkflowStepMovementTile
+            ActivityType="Feature"
+            DateRangeEnd="@this.DateRangeEnd"
+            DateRangeStart="@this.DateRangeStart"
+            StepName="In Progress">
+        </WorkflowStepMovementTile>
+
+        <WorkflowStepMovementTile
+            ActivityType="Feature"
+            DateRangeEnd="@this.DateRangeEnd"
+            DateRangeStart="@this.DateRangeStart"
+            StepName="In Review">
+        </WorkflowStepMovementTile>
+
+        <WorkflowStepMovementTile
+            ActivityType="Bugfix"
+            DateRangeEnd="@this.DateRangeEnd"
+            DateRangeStart="@this.DateRangeStart"
+            StepName="In Progress">
+        </WorkflowStepMovementTile>
+
+        <WorkflowStepMovementTile
+            ActivityType="Bugfix"
+            DateRangeEnd="@this.DateRangeEnd"
+            DateRangeStart="@this.DateRangeStart"
+            StepName="In Review">
+        </WorkflowStepMovementTile>
+
+    </div>
+
+    <div class="cb-dashboard-lower">
+
+        <TimeByActivityChart
+            Insight="@this.Insight">
+        </TimeByActivityChart>
+
+        <QuoteTile
+            Quote="@QuoteCatalog.ForDate(this.DateRangeEnd)">
+        </QuoteTile>
+
+    </div>
+
+</div>

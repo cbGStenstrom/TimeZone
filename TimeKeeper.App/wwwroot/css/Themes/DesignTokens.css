@@ -47,4 +47,28 @@
 
   /* Layout */
   --size-grid-row-height: 2.75rem;
+
+  /* Dashboard insights */
+  --surface-tile: #FBF7F0;
+  --color-tile-border: var(--color-border-subtle);
+  --color-tile-icon: var(--color-primary);
+  --color-stat-value: var(--rz-text-color);
+  --radius-tile: var(--radius-card);
+  --shadow-tile: 0 1px 2px rgba(0, 0, 0, .08);
+  --gap-dashboard: 1rem;
+  --size-tile-min-width: 14rem;
+  --size-chart-height: 20rem;
+  --size-quote-min-height: 20rem;
+  --size-legend-swatch: .75rem;
+  --chart-series-1: #3D6FB6;
+  --chart-series-2: #8A5A44;
+  --chart-series-3: #D2622F;
+  --chart-series-4: #9AA66B;
+  --chart-series-5: #C99A4B;
+  --chart-series-6: #6B8E8A;
+  --chart-series-other: #C9B8A3;
+  --surface-quote: #F3E9D8;
+  --color-quote-text: var(--rz-text-color);
+  --color-illustration-line: #8A6B45;
+  --color-illustration-fill: rgba(138, 107, 69, .12);
 }

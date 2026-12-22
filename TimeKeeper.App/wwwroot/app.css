@@ -11,6 +11,7 @@
 
 @import "css/Components/Navigation/SidepanelMainNavComponent.min.css";
 @import "css/Components/TimeEntryStatusComponent.min.css";
+@import "css/Components/DashboardInsights.css";
 
 @import "styles/components/ProjectGridComponent.min.css";
 @import "styles/constructs/Grid_Assembled.min.css";
