@@ -24,12 +24,6 @@
                         OnStartActivity="@(_ => this.OnResumeWorkClicked.InvokeAsync(activity))"
                         OnChanged="@this.OnActivityChanged">
                     </ActivityActionsMenu>
-                    <RadzenButton Icon="play_arrow"
-                        title="Continue Working"
-                        Variant="@Variant.Text"
-                        ButtonStyle="@ButtonStyle.Success"
-                        Size="@ButtonSize.Small"
-                        Click="@(() => this.OnResumeWorkClicked.InvokeAsync(activity))"></RadzenButton>
                     <RadzenIcon Icon="@(activity.WorkItem.Type?.Icon ?? string.Empty)" title="@(activity.WorkItem?.Type?.Name)" Style="cursor:default;"></RadzenIcon>
                     <RadzenButton Style="text-align:start;"
                         Text="@this.GetDisplayName(activity)"

@@ -18,10 +18,6 @@
                             OnStartActivity="@(_ => this.OnResumeWorkClicked.InvokeAsync(activity))"
                             OnChanged="@this.OnActivityChanged">
                         </ActivityActionsMenu>
-                        <RadzenButton Icon="play_arrow" Variant="Variant.Text"
-                                      ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small"
-                                      aria-label="@($"Resume Work on {activity.ActivityIdentifier} {activity.ActivityTitle}")"
-                                      Click="@(() => OnResumeWorkClicked.InvokeAsync(activity))" />
                         <div>@activity.ActivityIdentifier @activity.ActivityTitle</div>
                     </div>
                     <div style="font-size:.85rem;color:var(--rz-text-secondary-color);white-space:nowrap;">

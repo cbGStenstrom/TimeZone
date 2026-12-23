@@ -38,7 +38,7 @@ public class YesterdayAccomplishmentsCardComponentTests
             var summaries = YesterdayAccomplishmentsSummaryBuilder.Build(entries);
             var component = context.Render<YesterdayAccomplishmentsCardComponent>(parameters =>
                 parameters.Add(item => item.Activities, summaries));
-            Assert.Equal(4, component.FindComponents<RadzenButton>().Count);
+            Assert.Equal(2, component.FindComponents<RadzenButton>().Count);
             Assert.Contains("APP-17", component.Markup);
             Assert.Contains("OPS-29", component.Markup);
             Assert.Contains("Application", component.Markup);
@@ -65,16 +65,15 @@ public class YesterdayAccomplishmentsCardComponentTests
             var component = context.Render<YesterdayAccomplishmentsCardComponent>(parameters => parameters
                 .Add(item => item.Activities, summaries)
                 .Add(item => item.OnResumeWorkClicked, summary => resumed = summary));
-            var buttons = component.FindComponents<RadzenButton>();
-            Assert.Equal(ButtonStyle.Success, buttons[2].Instance.ButtonStyle);
-            Assert.Equal(Variant.Text, buttons[2].Instance.Variant);
-            Assert.Equal(ButtonSize.Small, buttons[2].Instance.Size);
-            buttons[2].Find("button").Click();
+            Assert.Empty(component.FindComponents<RadzenButton>().Where(button => button.Instance.Icon == "play_arrow"));
+            component.FindAll(".rz-navigation-menu")[1]
+                .QuerySelectorAll(".rz-navigation-item-link")
+                .Single(item => item.TextContent.Contains("Start Activity")).Click();
             Assert.Same(summaries[1], resumed);
             Assert.Equal(0, opens);
             var noCallback = context.Render<YesterdayAccomplishmentsCardComponent>(parameters =>
                 parameters.Add(item => item.Activities, summaries));
-            noCallback.Find("button").Click();
+            noCallback.FindAll(".rz-navigation-item-link").First(item => item.TextContent.Contains("Start Activity")).Click();
         }
     }
 
@@ -99,14 +98,14 @@ public class YesterdayAccomplishmentsCardComponentTests
             var component = context.Render<YesterdayAccomplishmentsCardComponent>(parameters => parameters
                 .Add(item => item.Activities, summaries).Add(item => item.Workday, day)
                 .Add(item => item.OnResumeWorkClicked, _ => resumes++));
-            component.FindComponents<RadzenButton>()[1].Find("button").Click();
+            component.FindComponents<RadzenButton>()[0].Find("button").Click();
             Assert.Equal(new[] { "Latest note", "Completed analysis" }, host.FindAll("li").Select(item => item.TextContent));
             Assert.Contains("APP-17", title);
             Assert.Contains("Oct 23, 2026", title);
             Assert.NotNull(arguments);
             Assert.Same(summaries[0].Entries, arguments[nameof(YesterdayAccomplishmentsDialog.Entries)]);
             await component.InvokeAsync(() => dialogs.Close());
-            component.FindComponents<RadzenButton>()[3].Find("button").Click();
+            component.FindComponents<RadzenButton>()[1].Find("button").Click();
             Assert.Contains("OPS-29", title);
             Assert.Same(summaries[1].Entries, arguments[nameof(YesterdayAccomplishmentsDialog.Entries)]);
             await component.InvokeAsync(() => dialogs.Close());

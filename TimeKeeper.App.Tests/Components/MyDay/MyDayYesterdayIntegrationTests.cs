@@ -86,7 +86,7 @@ public class MyDayYesterdayIntegrationTests
             var summary = Assert.Single(region.Instance.Activities);
             Assert.Equal(42, summary.WorkItemId);
             Assert.Single(summary.Entries);
-            region.FindAll("button").First(b => b.InnerHtml.Contains("play_arrow")).Click();
+            region.FindAll(".rz-navigation-item-link").First(item => item.TextContent.Contains("Start Activity")).Click();
             Assert.Same(item, launcher.Item);
             Assert.Same(user, launcher.User);
             Assert.Same(page.FindComponent<TimeEntryEditorDialog>().Instance, launcher.Editor);
