@@ -126,20 +126,6 @@ public class WorkItemService : IWorkItemService
     }
 
     /// <summary>
-    /// Puts an activity into or out of review and moves its workflow step to match when the
-    /// workflow has an "In Review" / "In Progress" step.
-    /// </summary>
-    /// <param name="workItemId"></param>
-    /// <param name="inReview"></param>
-    /// <param name="username"></param>
-    /// <returns></returns>
-    public async Task<bool> SetWorkItemReviewState(int workItemId, bool inReview, string username)
-    {
-        bool result = (this._mediator != null) && await this._mediator.Send(new SetWorkItemReviewState(workItemId, inReview, username));
-        return result;
-    }
-
-    /// <summary>
     /// Updates the IsOpen flag associated with the <paramref name="workitemId"/> argument.
     /// </summary>
     /// <param name="workitemId"></param>

@@ -63,8 +63,6 @@ public class MyDayYesterdayIntegrationTests
             context.Services.AddScoped<DialogService>();
             context.Services.AddScoped<ContextMenuService>();
             context.Services.AddScoped<NotificationService>();
-        ActivityMenuTestServices.Register(context.Services);
-        context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
             context.Services.AddSingleton<IWorkLauncherService>(launcher);
 
             var layout = context.Render<RefreshLayout>();
@@ -86,7 +84,7 @@ public class MyDayYesterdayIntegrationTests
             var summary = Assert.Single(region.Instance.Activities);
             Assert.Equal(42, summary.WorkItemId);
             Assert.Single(summary.Entries);
-            region.FindAll(".rz-navigation-item-link").First(item => item.TextContent.Contains("Start Activity")).Click();
+            region.Find("button").Click();
             Assert.Same(item, launcher.Item);
             Assert.Same(user, launcher.User);
             Assert.Same(page.FindComponent<TimeEntryEditorDialog>().Instance, launcher.Editor);

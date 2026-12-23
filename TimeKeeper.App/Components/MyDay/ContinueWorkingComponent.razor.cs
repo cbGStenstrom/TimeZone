@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Radzen;
 using Radzen.Blazor;
@@ -40,18 +40,6 @@ public partial class ContinueWorkingComponent : ComponentBase
     /// </summary>
     [Parameter]
     public EventCallback<MyDayActivitySummary> OnResumeWorkClicked { get; set; }
-
-    /// <summary>
-    ///  Gets or sets the time entry that is currently running, if any.
-    /// </summary>
-    [Parameter]
-    public TimeEntry? ActiveTimeEntry { get; set; }
-
-    /// <summary>
-    ///  Gets or sets the callback invoked after an activity action changed data.
-    /// </summary>
-    [Parameter]
-    public EventCallback OnActivityChanged { get; set; }
 
     [Parameter]
     public string Width { get; set; } = "100%";
@@ -99,6 +87,21 @@ public partial class ContinueWorkingComponent : ComponentBase
         {
             await OnResumeWorkClicked.InvokeAsync(summary);
         }
+    }
+
+    private async Task ShowNotes_OnClick(MyDayActivitySummary summary)
+    {
+
+        DateTime? startDate = summary.Entries.OrderBy(e => e.StartWork).FirstOrDefault()?.StartWork;
+        DateTime  endDate = summary.Entries.OrderByDescending(e => e.StartWork).FirstOrDefault()?.StartWork ?? DateTime.Now;
+
+        string title = $"{summary.ActivityIdentifier} — {startDate:dddd, MMM dd, yyyy} - {endDate:dddd, MMM dd, yyyy}";
+        var parameters = new Dictionary<string, object?>();
+            parameters.Add(nameof(YesterdayAccomplishmentsDialog.Entries), summary.Entries);
+        var options = new DialogOptions();
+        options.Draggable = true;
+
+        await this.DialogSvc.OpenAsync<YesterdayAccomplishmentsDialog>(title, parameters, options);
     }
 
     #endregion event handlers
@@ -152,6 +155,32 @@ public partial class ContinueWorkingComponent : ComponentBase
     private void InitializeCardCssStyle()
     {
         this.CardCssStyle = $"width:{this.Width};";
+    }
+
+    private bool IsCodeActivity(MyDayActivitySummary summary)
+    {
+        string[] codeTypes = ["bugfix", "feature", "chore", "techdebt"];
+        return codeTypes.Contains(summary.WorkItem?.Type?.Name.ToLower());
+    }
+
+    private bool ShowReactivateMenuItem(MyDayActivitySummary summary)
+    {
+        bool result = false;
+        bool isCodeActivity = this.IsCodeActivity(summary);
+
+        result = (isCodeActivity && summary.WorkItem.IsInReview);
+
+        return result;
+    }
+
+    private bool ShowSubmitPrMenuItem(MyDayActivitySummary summary)
+    {
+        bool result = false;
+        bool isCodeActivity = this.IsCodeActivity(summary);
+
+        result = (isCodeActivity && !summary.WorkItem.IsInReview);
+
+        return result;
     }
 
     #endregion private

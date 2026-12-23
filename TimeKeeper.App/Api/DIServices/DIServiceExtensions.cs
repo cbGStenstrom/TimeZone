@@ -50,7 +50,6 @@ namespace TimeKeeper.App.Api.DIServices.Extensiions
 
 
             services.AddTransient<IWorkLauncherService, WorkLauncherService>();
-            services.AddTransient<IActivityMenuItemProvider, ActivityMenuItemProvider>();
             return services;
         }
 

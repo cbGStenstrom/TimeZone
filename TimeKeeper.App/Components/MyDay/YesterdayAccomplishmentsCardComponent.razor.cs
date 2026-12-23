@@ -36,18 +36,6 @@ public partial class YesterdayAccomplishmentsCardComponent : ComponentBase
     [Parameter]
     public EventCallback<MyDayActivitySummary> OnResumeWorkClicked { get; set; }
 
-    /// <summary>
-    ///  Gets or sets the time entry that is currently running, if any.
-    /// </summary>
-    [Parameter]
-    public TimeKeeper.Domain.Models.TimeEntry? ActiveTimeEntry { get; set; }
-
-    /// <summary>
-    ///  Gets or sets the callback invoked after an activity action changed data.
-    /// </summary>
-    [Parameter]
-    public EventCallback OnActivityChanged { get; set; }
-
     [Parameter]
     public string Width { get; set; } = "100%";
 

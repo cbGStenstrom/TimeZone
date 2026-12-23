@@ -15,8 +15,7 @@ namespace TimeKeeper.Domain.Commands
                 IRequestHandler<AddWorkItem, Models.WorkItem>,
                 IRequestHandler<DeleteWorkItem, Models.WorkItem?>,
                 IRequestHandler<UpdateWorkItem, Boolean>,
-                IRequestHandler<ToggleWorkItemStatus, Boolean>,
-                IRequestHandler<SetWorkItemReviewState, Boolean>
+                IRequestHandler<ToggleWorkItemStatus, Boolean>
     {
         #region properties/fields
 
@@ -38,7 +37,6 @@ namespace TimeKeeper.Domain.Commands
             var steps = await WorkflowStepSupport.LoadSteps(this._dbCtx, await GetWorkflowId(request.Model.WorkItemType, cancellationToken), cancellationToken);
             WorkItem entity = request.Model.MapDomainToEntity();
             entity.WorkflowStepId = Models.WorkflowRules.ResolveStep(steps, request.Model.WorkflowStepId);
-            entity.IsInReview = Models.WorkflowRules.ResolveIsInReview(steps?.FirstOrDefault(s => s.Id == entity.WorkflowStepId), entity.IsInReview);
             entity.CreatedDate = entity.UpdatedDate = DateTime.UtcNow;
 
             await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
@@ -119,8 +117,6 @@ namespace TimeKeeper.Domain.Commands
 
                 request.Model.MapDomainToEntity(ref existingEntity);
                 existingEntity.WorkflowStepId = resolvedStepId;
-                existingEntity.IsInReview = Models.WorkflowRules.ResolveIsInReview(steps?.FirstOrDefault(s => s.Id == resolvedStepId), existingEntity.IsInReview);
-                request.Model.IsInReview = existingEntity.IsInReview;
                 WorkflowStepSupport.AddHistory(this._dbCtx, existingEntity.Id, previousStepId, resolvedStepId, request.Model.UpdatedBy);
 
                 await this._dbCtx.SaveChangesAsync(cancellationToken);
@@ -136,39 +132,6 @@ namespace TimeKeeper.Domain.Commands
 
             return result;
 
-        }
-
-        /// <summary>
-        ///  Puts an activity into or out of review, moving its workflow step to match.
-        /// </summary>
-        /// <remarks>
-        ///  Moves to the "In Review" step (or "In Progress" when leaving review) only when the
-        ///  activity's workflow has that step; otherwise only <c>IsInReview</c> changes. A step
-        ///  change is recorded in the step history.</remarks>
-        /// <param name="request">
-        ///  The activity, target state and user.</param>
-        /// <param name="cancellationToken">
-        ///  A token to monitor for cancellation.</param>
-        /// <returns>
-        ///  <see langword="true"/> when the activity exists and was saved.</returns>
-        public async Task<bool> Handle(SetWorkItemReviewState request, CancellationToken cancellationToken)
-        {
-            WorkItem? entity = await this._dbCtx.WorkItems.FirstOrDefaultAsync(e => e.Id == request.WorkItemID, cancellationToken);
-            if (entity == null) return false;
-
-            var steps = await WorkflowStepSupport.LoadSteps(this._dbCtx, await GetWorkflowId(entity.WorkItemType, cancellationToken), cancellationToken);
-            string targetName = request.InReview ? Models.WorkflowRules.InReviewStepName : Models.WorkflowRules.InProgressStepName;
-            var target = Models.WorkflowRules.FindStepByName(steps, targetName);
-
-            var previousStepId = entity.WorkflowStepId;
-            if (target != null) entity.WorkflowStepId = target.Id;
-            entity.IsInReview = request.InReview;
-            entity.UpdatedDate = DateTime.UtcNow;
-            entity.UpdatedBy = string.IsNullOrWhiteSpace(request.Username) ? entity.UpdatedBy : request.Username;
-            WorkflowStepSupport.AddHistory(this._dbCtx, entity.Id, previousStepId, entity.WorkflowStepId, request.Username);
-
-            await this._dbCtx.SaveChangesAsync(cancellationToken);
-            return true;
         }
 
         /// <summary>
@@ -255,14 +218,5 @@ namespace TimeKeeper.Domain.Commands
     /// </summary>
     /// <param name="Model"></param>
     public record UpdateWorkItem(Models.WorkItem Model) : IRequest<Boolean>;
-
-    /// <summary>
-    /// Puts an activity into or out of review, moving its workflow step ("In Review" /
-    /// "In Progress") when its workflow has that step.
-    /// </summary>
-    /// <param name="WorkItemID"></param>
-    /// <param name="InReview"></param>
-    /// <param name="Username"></param>
-    public record SetWorkItemReviewState(int WorkItemID, bool InReview, string Username) : IRequest<Boolean>;
 
 }

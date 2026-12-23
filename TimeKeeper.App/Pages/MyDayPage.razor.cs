@@ -176,16 +176,6 @@ public partial class MyDayPage : CbPageBase
     }
 
     /// <summary>
-    ///  Refreshes the page after an activity action changed data.
-    /// </summary>
-    /// <returns>
-    ///  A task that represents the asynchronous operation.</returns>
-    async Task Activity_OnChanged()
-    {
-        await this.TimeEntry_OnSaved(null!);
-    }
-
-    /// <summary>
     ///  Refreshes summary data after a time entry is saved.
     /// </summary>
     /// <remarks>
