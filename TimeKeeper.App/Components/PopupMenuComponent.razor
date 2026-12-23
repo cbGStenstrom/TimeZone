@@ -1,0 +1,22 @@
+@inherits ComponentBase
+
+@if (this.VisibleItems.Count > 0)
+{
+    <RadzenMenu class="tz-popup-menu">
+        <RadzenMenuItem Icon="more_vert"
+            class="tz-popup-menu-button"
+            title="@this.ButtonTitle">
+
+            @foreach (var item in this.VisibleItems)
+            {
+                <RadzenMenuItem @key="@item.Key"
+                    Text="@item.Text"
+                    Icon="@item.Icon"
+                    Disabled="@(!item.IsEnabled)"
+                    Click="@(() => this.Item_OnClick(item))">
+                </RadzenMenuItem>
+            }
+
+        </RadzenMenuItem>
+    </RadzenMenu>
+}
