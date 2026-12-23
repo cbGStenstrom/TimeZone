@@ -130,6 +130,18 @@ Activity Type Categories
 
 ---
 
+#### FEAT-030
+
+Show Workflow Step in Work Item Manager Grid
+
+- The Work Item Manager grid's Review and Open columns are replaced by a single Status column (between Title and Billable)
+- Status shows the Activity's current workflow step name; it is empty when the Activity has no workflow
+- The Status column is sortable like the other grid columns; the step comes from the existing grid query, so there are no extra lookups
+- The Open/In Review quick filter and the Activity's open and review flags are unchanged
+- Database: none
+
+---
+
 ### Enhancements
 
 #### Documentation Foundation
