@@ -1,10 +1,11 @@
+using System.Data;
 using Microsoft.AspNetCore.Components;
 using Radzen;
 using Radzen.Blazor;
-using System.Data;
 using TimeKeeper.App.Api.Services;
 using TimeKeeper.App.Components.Dialogs;
 using TimeKeeper.App.Components.Forms;
+using TimeKeeper.Domain.Enums;
 using TimeKeeper.Domain.Models;
 
 namespace TimeKeeper.App.Components.WorkItemComponents
@@ -26,6 +27,12 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         [Parameter]
         public IEnumerable<Workflow> Workflows { get; set; } = [];
 
+        /// <summary>
+        ///  Gets or sets the categories offered in the edit dropdown.
+        /// </summary>
+        [Parameter]
+        public IEnumerable<ActivityCategory> Categories { get; set; } = [];
+
         #endregion parameters
 
         #region properties
@@ -38,6 +45,10 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         private int? _originalWorkflowId;
 
         private string? _originalWorkflowName;
+
+        private int? _originalCategoryId;
+
+        private string? _originalCategoryName;
 
         protected RadzenDataGrid<WorkItemType> DataGrid = default!;
 
@@ -52,7 +63,7 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         public EventCallback<WorkItemType> OnEnable { get; set; }
 
         [Parameter]
-        public EventCallback<WorkItemType> OnUpdate { get; set; }
+        public EventCallback<WorkItemTypeUpdateRequest> OnUpdate { get; set; }
 
         #endregion events
 
@@ -120,6 +131,8 @@ namespace TimeKeeper.App.Components.WorkItemComponents
 
                 this._originalWorkflowId = dataItem.WorkflowId;
                 this._originalWorkflowName = dataItem.WorkflowName;
+                this._originalCategoryId = dataItem.CategoryId;
+                this._originalCategoryName = dataItem.CategoryName;
                 this.DataGrid?.EditRow(dataItem);
                 this.EditableDataItem = dataItem;
                 return;
@@ -149,17 +162,38 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         ///  A task that represents the asynchronous update click operation.</returns>
         private async Task btnUpdate_OnClick(WorkItemType datatem)
         {
+            var workflowChanged = this.IsWorkflowChangeOfUsedType(datatem);
+
             // WHAT: Confirm a workflow change when the type already has activities.
             // WHY: The change automatically assigns or clears the step of every existing activity.
-            if (this.IsWorkflowChangeOfUsedType(datatem))
+            if (workflowChanged)
             {
                 var newName = this.Workflows.FirstOrDefault(w => w.Id == datatem.WorkflowId)?.Name;
                 if (await this.Confirm(WorkflowChangeMessage.Build(datatem.ActivityCount, newName)) != true) return;
             }
 
+            int? inReviewStepId = null;
+            var inReviewSteps = this.Workflows.FirstOrDefault(w => w.Id == datatem.WorkflowId)?.Steps
+                .Where(step => step.Role == WorkflowStepRole.InReview)
+                .OrderBy(step => step.SortOrder)
+                .ToList() ?? [];
+            if (workflowChanged && inReviewSteps.Count > 1)
+            {
+                var parameters = new Dictionary<string, object?>
+                {
+                    [nameof(InReviewStepSelectionDialog.Steps)] = inReviewSteps
+                };
+                var selectedStep = await base.DialogSvc.OpenAsync<InReviewStepSelectionDialog>(
+                    "Select In Review Step",
+                    parameters,
+                    new DialogOptions { Width = "500px" });
+                if (selectedStep is not int selectedStepId) return;
+                inReviewStepId = selectedStepId;
+            }
+
             if(this.OnUpdate.HasDelegate)
             {
-                await this.OnUpdate.InvokeAsync(datatem);
+                await this.OnUpdate.InvokeAsync(new WorkItemTypeUpdateRequest(datatem, inReviewStepId));
             }
         }
 
@@ -204,6 +238,8 @@ namespace TimeKeeper.App.Components.WorkItemComponents
 
             dataItem.WorkflowId = this._originalWorkflowId;
             dataItem.WorkflowName = this._originalWorkflowName;
+            dataItem.CategoryId = this._originalCategoryId;
+            dataItem.CategoryName = this._originalCategoryName;
         }
 
         /// <summary>

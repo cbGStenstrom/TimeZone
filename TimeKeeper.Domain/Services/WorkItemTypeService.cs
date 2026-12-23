@@ -1,6 +1,6 @@
 using MediatR;
-using TimeKeeper.Domain.Models;
 using TimeKeeper.Domain.Commands;
+using TimeKeeper.Domain.Models;
 using TimeKeeper.Domain.Queries;
 using TimeKeeper.Domain.Services.Interfaces;
 namespace TimeKeeper.Domain.Services;
@@ -33,9 +33,12 @@ public class WorkItemTypeService(IMediator mediator) : IWorkItemTypeService
     ///  Work item type to save.</param>
     /// <param name="user">
     ///  User performing the save operation.</param>
+    /// <param name="inReviewStepId">
+    ///  The selected In Review step for existing activities during a bulk workflow change.</param>
     /// <returns>
     ///  A task that represents the asynchronous save operation.</returns>
-    public async Task Save(WorkItemType model, Laborer user) => await mediator.Send(new SaveWorkItemType(model, user));
+    public async Task Save(WorkItemType model, Laborer user, int? inReviewStepId = null) =>
+        await mediator.Send(new SaveWorkItemType(model, user, inReviewStepId));
 
     /// <summary>
     /// Sets whether the specified work item type is enabled.

@@ -242,6 +242,15 @@ FEAT-026 (workflow support) adds the workflow, workflow step and
 database project to the production database before deploying the application;
 the time entry and Start Work workflow step features fail without them.
 
+TECH-112 adds the `WorkflowStepRoles` lookup and nullable
+`WorkflowSteps.WorkflowStepRoleId`. The lookup contains Queued, In Progress, In Review, In Test,
+Done and Cancelled. Publish the database project, then run
+`TimeKeeper.Data\Scripts\032-WorkflowStepRoles.sql` against an existing database
+to create or synchronize the six system roles and add the foreign key and index. The script is
+idempotent, updates existing system-role names by their fixed IDs, preserves user-defined role rows
+and step assignments, and stops with an error if a system-role name is assigned to another ID.
+Existing steps remain unassigned unless already explicitly assigned.
+
 ---
 
 ## Method 2 – Upgrade Script

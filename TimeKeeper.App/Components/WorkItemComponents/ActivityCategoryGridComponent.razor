@@ -1,0 +1,115 @@
+@using System.Globalization
+@inherits CbComponentBase
+
+<RadzenDataGrid @ref="this.DataGrid"
+    TItem="ActivityCategory"
+    Data="@this.Categories"
+    AllowSorting="true"
+    Density="Density.Compact">
+    <Columns>
+
+        @* Actions *@
+        <RadzenDataGridColumn Filterable="false"
+            Sortable="false"
+            TextAlign="TextAlign.Left"
+            Frozen="true"
+            FrozenPosition="FrozenColumnPosition.Left"
+            Width="80px">
+            <Template Context="category">
+                <RadzenButton Name="btnEditCategory"
+                    Icon="edit"
+                    ButtonStyle="ButtonStyle.Primary"
+                    Variant="Variant.Text"
+                    Size="ButtonSize.Small"
+                    Click="@(() => this.btnEdit_OnClick(category))">
+                </RadzenButton>
+                <RadzenButton Name="btnDeleteCategory"
+                    Icon="delete"
+                    ButtonStyle="ButtonStyle.Danger"
+                    Variant="Variant.Text"
+                    Size="ButtonSize.Small"
+                    Click="@(() => this.btnDelete_OnClick(category))">
+                </RadzenButton>
+            </Template>
+            <EditTemplate Context="category">
+                <RadzenButton Name="btnCancelCategoryEdit"
+                    Icon="undo"
+                    ButtonStyle="ButtonStyle.Primary"
+                    Variant="Variant.Text"
+                    Size="ButtonSize.Small"
+                    Click="@(() => this.btnCancel_OnClick(category))">
+                </RadzenButton>
+                <RadzenButton Name="btnSaveCategory"
+                    Icon="save"
+                    ButtonStyle="ButtonStyle.Primary"
+                    Variant="Variant.Text"
+                    Size="ButtonSize.Small"
+                    Click="@(() => this.btnSave_OnClick(category))">
+                </RadzenButton>
+            </EditTemplate>
+        </RadzenDataGridColumn>
+
+        @* Name *@
+        <RadzenDataGridColumn TItem="ActivityCategory" Property="@nameof(ActivityCategory.Name)" Title="Name">
+            <EditTemplate Context="category">
+                <RadzenTextBox @bind-Value="category.Name"
+                    Name="txtGridCategoryName"
+                    MaxLength="120"
+                    class="cb-width-100perc">
+                </RadzenTextBox>
+                @if (this.Error != null)
+                {
+                    <div role="alert" class="cb-error-text">@this.Error</div>
+                }
+            </EditTemplate>
+        </RadzenDataGridColumn>
+
+        @* Kind *@
+        <RadzenDataGridColumn TItem="ActivityCategory" Property="@nameof(ActivityCategory.KindName)" Title="Kind" Width="200px">
+            <Template Context="category">
+                @if (category.IsKindMissing)
+                {
+                    <span class="cb-category-kind-missing" title="Choose a Kind for this Category">Not set</span>
+                }
+                else
+                {
+                    @category.KindName
+                }
+            </Template>
+            <EditTemplate Context="category">
+                <RadzenDropDown @bind-Value="category.KindId"
+                    Data="@this.Kinds"
+                    TValue="int?"
+                    TextProperty="@nameof(ActivityCategoryKind.Name)"
+                    ValueProperty="@nameof(ActivityCategoryKind.Id)"
+                    Name="ddlGridCategoryKind"
+                    Placeholder="Select a Kind"
+                    class="cb-width-100perc">
+                </RadzenDropDown>
+            </EditTemplate>
+        </RadzenDataGridColumn>
+
+        @* Activity Type Count *@
+        <RadzenDataGridColumn TItem="ActivityCategory"
+            TextAlign="@TextAlign.Center"
+            Property="@nameof(ActivityCategory.ActivityTypeCount)"
+            Title="Types"
+            Width="125px">
+            <Template Context="category">
+                @category.ActivityTypeCount.ToString("#,0", CultureInfo.InvariantCulture)
+            </Template>
+        </RadzenDataGridColumn>
+
+        @* Activity Count *@
+        <RadzenDataGridColumn TItem="ActivityCategory"
+            TextAlign="@TextAlign.Center"
+            Property="@nameof(ActivityCategory.ActivityCount)"
+            Title="Activities"
+            Width="125px">
+            <Template Context="category">
+                @category.ActivityCount.ToString("#,0", CultureInfo.InvariantCulture)
+            </Template>
+        </RadzenDataGridColumn>
+
+    </Columns>
+</RadzenDataGrid>

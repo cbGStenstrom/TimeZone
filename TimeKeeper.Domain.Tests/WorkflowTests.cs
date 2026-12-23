@@ -1,3 +1,4 @@
+using TimeKeeper.Domain.Enums;
 using TimeKeeper.Domain.Models;
 using Xunit;
 namespace TimeKeeper.Domain.Tests;
@@ -105,6 +106,29 @@ public class WorkflowTests
         Assert.Equal(101, WorkflowRules.FindStepByName(steps, WorkflowRules.InProgressStepName)?.Id);
         Assert.Null(WorkflowRules.FindStepByName(steps, WorkflowRules.InReviewStepName));
         Assert.Null(WorkflowRules.FindStepByName(null, WorkflowRules.InReviewStepName));
+    }
+
+    [Fact]
+    public void MapLegacyStatusPrefersInReviewRoleBeforeTheLegacyNameFallback()
+    {
+        var steps = Steps("Review", "Quality Check", "Done");
+        steps[0].Role = WorkflowStepRole.Queued;
+        steps[1].Role = WorkflowStepRole.InReview;
+
+        Assert.Equal(101, WorkflowRules.MapLegacyStatus(steps, true, true)?.Id);
+    }
+
+    [Fact]
+    public void MapLegacyStatusRequiresASelectionWhenTheReviewRoleIsNotUnique()
+    {
+        var steps = Steps("Peer Check", "Review", "Done");
+        steps[0].Role = WorkflowStepRole.InReview;
+        steps[1].Role = WorkflowStepRole.InReview;
+        steps[2].Role = WorkflowStepRole.InReview;
+
+        Assert.Throws<InvalidOperationException>(() => WorkflowRules.MapLegacyStatus(steps, true, true));
+        Assert.Equal(102, WorkflowRules.MapLegacyStatus(steps, true, true, 102)?.Id);
+        Assert.Throws<InvalidOperationException>(() => WorkflowRules.MapLegacyStatus(steps, true, true, 999));
     }
 
     [Fact]

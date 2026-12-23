@@ -9,6 +9,8 @@ public class WorkItemType
     public bool IsEnabled { get; set; }
     public int? WorkflowId { get; set; }
     public Workflow? Workflow { get; set; }
+    public int? CategoryId { get; set; }
+    public ActivityCategory? Category { get; set; }
     public DateTime CreatedDate { get; set; }
     public string CreatedBy { get; set; } = "";
     public DateTime UpdatedDate { get; set; }

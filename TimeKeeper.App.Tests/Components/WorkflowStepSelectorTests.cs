@@ -94,7 +94,7 @@ public class WorkflowStepSelectorTests
             new() { Id = 2, Name = "Story", WorkflowId = 7, WorkflowName = "Dev" }
         });
 
-        public Task Save(WorkItemType model, Laborer user) => Task.CompletedTask;
+        public Task Save(WorkItemType model, Laborer user, int? inReviewStepId = null) => Task.CompletedTask;
         public Task SetEnabled(int id, bool enabled, Laborer user) => Task.CompletedTask;
     }
 

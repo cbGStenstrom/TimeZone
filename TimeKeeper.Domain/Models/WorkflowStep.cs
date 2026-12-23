@@ -1,3 +1,5 @@
+using TimeKeeper.Domain.Enums;
+
 namespace TimeKeeper.Domain.Models;
 
 /// <summary>
@@ -16,6 +18,11 @@ public class WorkflowStep
     ///  Gets or sets the step name, unique within its workflow (case-insensitive).
     /// </summary>
     public string Name { get; set; } = "";
+
+    /// <summary>
+    ///  Gets or sets the optional system-defined role for this step.
+    /// </summary>
+    public WorkflowStepRole? Role { get; set; }
 
     /// <summary>
     ///  Gets or sets the one-based position of the step within its workflow.
@@ -58,6 +65,11 @@ public class WorkflowStep
         if (this.Name.Length == 0 || this.Name.Length > 120)
         {
             throw new InvalidOperationException("Step name is required and must be at most 120 characters.");
+        }
+
+        if (this.Role.HasValue && !Enum.IsDefined(typeof(WorkflowStepRole), this.Role.Value))
+        {
+            throw new InvalidOperationException("Step role is not recognized.");
         }
     }
 

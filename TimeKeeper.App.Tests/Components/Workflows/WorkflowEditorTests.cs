@@ -61,6 +61,11 @@ public class WorkflowEditorTests
         Assert.False(await form.InvokeAsync(() => form.Instance.Validate()));
 
         var steps = form.FindComponents<RadzenDropDown<int?>>().First(d => d.Instance.Name == "ddlWorkflowStep");
+        var workflowSteps = Assert.IsAssignableFrom<IEnumerable<WorkflowStep>>(steps.Instance.Data);
+        var reviewSteps = workflowSteps
+            .Where(step => step.Role == TimeKeeper.Domain.Enums.WorkflowStepRole.InReview)
+            .Select(step => step.Id);
+        Assert.Equal([11, 12], reviewSteps);
         await form.InvokeAsync(() => steps.Instance.ValueChanged.InvokeAsync(12));
 
         Assert.Equal(12, item.WorkflowStepId);
@@ -149,7 +154,7 @@ public class WorkflowEditorTests
             new() { Id = 2, Name = "Story", WorkflowId = 7, WorkflowName = "Dev" }
         });
 
-        public Task Save(WorkItemType model, Laborer user) => Task.CompletedTask;
+        public Task Save(WorkItemType model, Laborer user, int? inReviewStepId = null) => Task.CompletedTask;
         public Task SetEnabled(int id, bool enabled, Laborer user) => Task.CompletedTask;
     }
 
@@ -165,9 +170,9 @@ public class WorkflowEditorTests
                 Name = "Dev",
                 Steps =
                 [
-                    new() { Id = 12, Name = "Done", SortOrder = 3 },
+                    new() { Id = 12, Name = "Done", SortOrder = 3, Role = TimeKeeper.Domain.Enums.WorkflowStepRole.InReview },
                     new() { Id = 10, Name = "New", SortOrder = 1 },
-                    new() { Id = 11, Name = "Review", SortOrder = 2 }
+                    new() { Id = 11, Name = "Review", SortOrder = 2, Role = TimeKeeper.Domain.Enums.WorkflowStepRole.InReview }
                 ]
             }
         });

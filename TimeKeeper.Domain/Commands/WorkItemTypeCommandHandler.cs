@@ -1,6 +1,6 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using TimeKeeper.DataAccess.Entities;
 namespace TimeKeeper.Domain.Commands;
 
@@ -81,7 +81,7 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
 
         // WHAT: If the model is not new and all properties match the existing entity, return false to
         //  indicate that no changes were made.
-        if (!m.IsNew && entity.Name == m.Name && entity.Description == m.Description && entity.Icon == m.Icon && entity.IsEnabled == m.IsEnabled && entity.WorkflowId == m.WorkflowId)
+        if (!m.IsNew && entity.Name == m.Name && entity.Description == m.Description && entity.Icon == m.Icon && entity.IsEnabled == m.IsEnabled && entity.WorkflowId == m.WorkflowId && entity.CategoryId == m.CategoryId)
         {
             return false;
         }
@@ -95,6 +95,27 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
             {
                 throw new InvalidOperationException("Select an enabled Workflow. The selected workflow may have changed; reopen the form to refresh choices.");
             }
+        }
+
+        var newWorkflowSteps = workflowChanged
+            ? await WorkflowStepSupport.LoadSteps(ctx, m.WorkflowId, cToken)
+            : null;
+        if (workflowChanged && request.InReviewStepId is int selectedStepId &&
+            newWorkflowSteps?.Any(s => s.Id == selectedStepId && s.Role == TimeKeeper.Domain.Enums.WorkflowStepRole.InReview) != true)
+        {
+            throw new InvalidOperationException("The selected In Review step no longer belongs to the new workflow.");
+        }
+
+        if (workflowChanged && newWorkflowSteps != null &&
+            await ctx.WorkItems.AnyAsync(w => w.WorkItemType == entity.Id && w.IsOpen && w.IsInReview, cToken))
+        {
+            _ = Models.WorkflowRules.MapLegacyStatus(newWorkflowSteps, true, true, request.InReviewStepId);
+        }
+
+        // WHAT: A category can only be assigned when it still exists.
+        if (m.CategoryId != null && (m.IsNew || entity.CategoryId != m.CategoryId) && !await ctx.ActivityCategories.AnyAsync(c => c.Id == m.CategoryId, cToken))
+        {
+            throw new InvalidOperationException("Select an existing Category. The selected category may have been deleted; refresh the list.");
         }
 
         // WHAT: If the model is new, set the created date and created by properties, and add the entity
@@ -115,20 +136,30 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
         entity.Icon = m.Icon; 
         entity.IsEnabled = m.IsEnabled;
         entity.WorkflowId = m.WorkflowId;
+        entity.CategoryId = m.CategoryId;
         entity.UpdatedDate = DateTime.UtcNow; 
         entity.UpdatedBy = request.User.Username;
 
         // WHAT: Save the type and, when its workflow changed, remap its activities in the same
         //  transaction. Update the model's Id and IsNew properties afterwards.
         await using var transaction = await ctx.Database.BeginTransactionAsync(cToken);
-        await Save(cToken);
-
-        if (workflowChanged)
+        try
         {
-            await this.RemapActivities(entity.Id, m.WorkflowId, request.User.Username, cToken);
+            await Save(cToken);
+
+            if (workflowChanged)
+            {
+                await this.RemapActivities(entity.Id, m.WorkflowId, request.InReviewStepId, request.User.Username, cToken);
+            }
+
+            await transaction.CommitAsync(cToken);
+        }
+        catch
+        {
+            ctx.ChangeTracker.Clear();
+            throw;
         }
 
-        await transaction.CommitAsync(cToken);
         m.Id = entity.Id; 
         m.IsNew = false;
 
@@ -189,11 +220,14 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
     ///  The Activity Type identifier.</param>
     /// <param name="workflowId">
     ///  The new workflow, or <see langword="null"/> to clear steps.</param>
+    /// <param name="inReviewStepId">
+    ///  The user-selected In Review step for all review activities when the workflow has multiple
+    ///  In Review role steps.</param>
     /// <param name="user">
     ///  The user name for history rows.</param>
     /// <param name="ct">
     ///  A token to monitor for cancellation.</param>
-    async Task RemapActivities(int typeId, int? workflowId, string user, CancellationToken ct)
+    async Task RemapActivities(int typeId, int? workflowId, int? inReviewStepId, string user, CancellationToken ct)
     {
         var steps = await WorkflowStepSupport.LoadSteps(ctx, workflowId, ct);
         var activities = await ctx.WorkItems.Where(w => w.WorkItemType == typeId).ToListAsync(ct);
@@ -201,7 +235,9 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
         foreach (var activity in activities)
         {
             var previous = activity.WorkflowStepId;
-            var target = steps == null ? null : Models.WorkflowRules.MapLegacyStatus(steps, activity.IsOpen, activity.IsInReview)?.Id;
+            var target = steps == null
+                ? null
+                : Models.WorkflowRules.MapLegacyStatus(steps, activity.IsOpen, activity.IsInReview, inReviewStepId)?.Id;
             activity.WorkflowStepId = target;
             WorkflowStepSupport.AddHistory(ctx, activity.Id, previous, target, user);
         }
@@ -269,7 +305,10 @@ public record DeleteWorkItemType(int Id) : IRequest<bool>;
 ///  Work item type data to save.</param>
 /// <param name="User">
 ///  User performing the save operation.</param>
-public record SaveWorkItemType(Models.WorkItemType Model, Models.Laborer User) : IRequest<bool>;
+/// <param name="InReviewStepId">
+///  The step selected for existing In Review activities when the new workflow has multiple
+///  In Review role steps.</param>
+public record SaveWorkItemType(Models.WorkItemType Model, Models.Laborer User, int? InReviewStepId = null) : IRequest<bool>;
 
 /// <summary>
 ///  Represents a request to set whether a work item type is enabled for a specified user.

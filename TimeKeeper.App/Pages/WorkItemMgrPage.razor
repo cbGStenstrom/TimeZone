@@ -116,40 +116,14 @@
                 Title="Title">
             </RadzenDataGridColumn>
 
-            @* Open *@
+            @* Status *@
             <RadzenDataGridColumn TItem="WorkItem"
-                Property="IsOpen"
-                Width="100px"
-                Title="Open"
-                TextAlign="@TextAlign.Center">
+                Property="WorkflowStep.Name"
+                Title="Status"
+                Width="160px">
 
                 <Template Context="workItem">
-
-                    <RadzenIcon Icon="check_circle"
-                        Style="color:green;"
-                        Visible="@workItem.IsOpen" />
-
-                    <RadzenIcon Icon="cancel"
-                        Style="color:red;"
-                        Visible="@(!workItem.IsOpen)" />
-
-                </Template>
-
-            </RadzenDataGridColumn>
-
-            @* Review *@
-            <RadzenDataGridColumn TItem="WorkItem"
-                Property="IsInReview"
-                Width="100px"
-                Title="Review"
-                TextAlign="@TextAlign.Center">
-
-                <Template Context="workItem">
-
-                    <RadzenIcon Icon="check_circle"
-                        Style="color:orange;"
-                        Visible="@workItem.IsInReview" />
-
+                    @workItem.WorkflowStep?.Name
                 </Template>
 
             </RadzenDataGridColumn>

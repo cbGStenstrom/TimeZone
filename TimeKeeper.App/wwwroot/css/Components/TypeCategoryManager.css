@@ -1,0 +1,22 @@
+.cb-error-text {
+  color: var(--color-danger);
+}
+
+.cb-type-category-mgr__toolbar {
+  padding: 1rem;
+}
+
+.cb-type-category-mgr__grid {
+  margin: 0 1rem;
+}
+
+.cb-category-kind-missing {
+  color: var(--color-danger);
+  font-weight: bold;
+}
+
+.cb-dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
