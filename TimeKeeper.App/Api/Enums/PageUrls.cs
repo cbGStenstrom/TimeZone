@@ -11,5 +11,6 @@ public static class PageUrls
     public const string TestPage = "/TestPage";
     public const string TimeEntryManager = "/TimeEntryManager";
     public const string WorkItemManager = "/WorkItemManager";
+    public const string TypeCategoryManager = "/TypeCategoryManager";
     public const string WorkflowEditor = "/WorkflowEditor";
 }

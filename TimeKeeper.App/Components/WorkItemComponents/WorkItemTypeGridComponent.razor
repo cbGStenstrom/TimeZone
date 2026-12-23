@@ -65,6 +65,28 @@
             </EditTemplate>
         </RadzenDataGridColumn>
 
+        @* Category *@
+        <RadzenDataGridColumn TItem="WorkItemType"
+            Property="@nameof(WorkItemType.CategoryName)"
+            Title="Category"
+            Width="180px">
+            <Template Context="workItemType">
+                @workItemType.CategoryName
+            </Template>
+            <EditTemplate Context="workItemType">
+                <RadzenDropDown Data="@this.Categories"
+                    @bind-Value="@workItemType.CategoryId"
+                    TValue="int?"
+                    TextProperty="@nameof(ActivityCategory.Name)"
+                    ValueProperty="@nameof(ActivityCategory.Id)"
+                    Name="ddlGridCategory"
+                    Placeholder="None"
+                    AllowClear="true"
+                    Style="width:100%;">
+                </RadzenDropDown>
+            </EditTemplate>
+        </RadzenDataGridColumn>
+
         @* Description *@
         <RadzenDataGridColumn TItem="WorkItemType" Property="@nameof(WorkItemType.Description)" Title="Description">
             <EditTemplate Context="workItemType">

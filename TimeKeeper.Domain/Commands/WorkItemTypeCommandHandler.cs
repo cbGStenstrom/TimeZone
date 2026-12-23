@@ -81,7 +81,7 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
 
         // WHAT: If the model is not new and all properties match the existing entity, return false to
         //  indicate that no changes were made.
-        if (!m.IsNew && entity.Name == m.Name && entity.Description == m.Description && entity.Icon == m.Icon && entity.IsEnabled == m.IsEnabled && entity.WorkflowId == m.WorkflowId)
+        if (!m.IsNew && entity.Name == m.Name && entity.Description == m.Description && entity.Icon == m.Icon && entity.IsEnabled == m.IsEnabled && entity.WorkflowId == m.WorkflowId && entity.CategoryId == m.CategoryId)
         {
             return false;
         }
@@ -95,6 +95,12 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
             {
                 throw new InvalidOperationException("Select an enabled Workflow. The selected workflow may have changed; reopen the form to refresh choices.");
             }
+        }
+
+        // WHAT: A category can only be assigned when it still exists.
+        if (m.CategoryId != null && (m.IsNew || entity.CategoryId != m.CategoryId) && !await ctx.ActivityCategories.AnyAsync(c => c.Id == m.CategoryId, cToken))
+        {
+            throw new InvalidOperationException("Select an existing Category. The selected category may have been deleted; refresh the list.");
         }
 
         // WHAT: If the model is new, set the created date and created by properties, and add the entity
@@ -115,6 +121,7 @@ public class WorkItemTypeCommandHandler(TimeKeeperDbContext ctx) :
         entity.Icon = m.Icon; 
         entity.IsEnabled = m.IsEnabled;
         entity.WorkflowId = m.WorkflowId;
+        entity.CategoryId = m.CategoryId;
         entity.UpdatedDate = DateTime.UtcNow; 
         entity.UpdatedBy = request.User.Username;
 

@@ -117,6 +117,19 @@ Workflow Support - Time Entry and Start Work Step (slice 6)
 
 ---
 
+#### FEAT-029
+
+Activity Type Categories
+
+- New Type Category Manager (Settings > Type Category Mgr) to add, rename and delete Activity Categories; names are required and unique (case-insensitive)
+- Each category row shows its Activity Type count and Activity count; Delete asks for confirmation, and instead shows a message when the category is still associated with an Activity Type or Activity
+- Only one category row is editable at a time; switching rows with unsaved changes asks to Save, Discard or Cancel
+- The Activity Type Manager grid has a Category column (between Name and Description) with an optional dropdown in edit mode; the Add New Type dialog is unchanged
+- No categories are seeded and Activity Types may have no category
+- Database: new `ActivityCategories` table and nullable `WorkItemTypes.CategoryId` (see Database Changes)
+
+---
+
 ### Enhancements
 
 #### Documentation Foundation
@@ -148,7 +161,9 @@ None.
 
 ### Database Changes
 
-None currently planned.
+FEAT-029: adds the `ActivityCategories` table and a nullable `WorkItemTypes.CategoryId` foreign key.
+Publish the `TimeKeeper.Data` project, or run `TimeKeeper.Data\Scripts\029-ActivityCategories.sql`
+(idempotent) against existing databases before running this version.
 
 ---
 

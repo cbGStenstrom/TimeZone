@@ -1,0 +1,32 @@
+@attribute [Route(PageUrls.TypeCategoryManager)]
+@using TimeKeeper.App.Components.WorkItemComponents
+@inherits CbPageBase
+@layout AppLayout
+<PageTitle>Type Category Manager</PageTitle>
+
+<div class="cb-type-category-mgr">
+
+    @* Header *@
+    <AppLayoutHeaderComponent>
+        <h5 class="cb-margin-block-1px">Type Category Manager</h5>
+    </AppLayoutHeaderComponent>
+
+    @* Toolbar *@
+    <div class="cb-type-category-mgr__toolbar">
+        <RadzenButton Name="btnAddCategoryToolbar"
+            Variant="Variant.Flat"
+            Text="Add New Category"
+            Icon="add"
+            Click="@this.btnAdd_OnClick">
+        </RadzenButton>
+    </div>
+
+    @* Grid *@
+    <div class="cb-type-category-mgr__grid">
+        <ActivityCategoryGridComponent Categories="@this.Categories"
+            OnDelete="this.DataGrid_OnDelete"
+            OnSave="this.DataGrid_OnSave">
+        </ActivityCategoryGridComponent>
+    </div>
+
+</div>

@@ -4,6 +4,7 @@ namespace TimeKeeper.DataAccess.Entities;
 public partial class TimeKeeperDbContext
 {
     public virtual DbSet<WorkItemType> WorkItemTypes { get; set; } = null!;
+    public virtual DbSet<ActivityCategory> ActivityCategories { get; set; } = null!;
     public virtual DbSet<Workflow> Workflows { get; set; } = null!;
     public virtual DbSet<WorkflowStep> WorkflowSteps { get; set; } = null!;
     public virtual DbSet<WorkItemWorkflowStepHistory> WorkItemWorkflowStepHistory { get; set; } = null!;
@@ -23,6 +24,21 @@ public partial class TimeKeeperDbContext
             e.Property(t => t.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
             e.Property(t => t.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
         });
+        modelBuilder.Entity<ActivityCategory>(e =>
+        {
+            e.ToTable("ActivityCategories", t => t.HasCheckConstraint("CK_ActivityCategories_Name", "LEN(LTRIM(RTRIM(Name))) > 0"));
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Id).UseIdentityColumn();
+            e.Property(c => c.Name).IsRequired().HasMaxLength(120).UseCollation("Latin1_General_100_CI_AS");
+            e.HasIndex(c => c.Name).IsUnique().HasDatabaseName("UQ_ActivityCategories_Name");
+            e.Property(c => c.CreatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(c => c.UpdatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
+            e.Property(c => c.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+            e.Property(c => c.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
+        });
+        modelBuilder.Entity<WorkItemType>().HasOne(t => t.Category).WithMany(c => c.WorkItemTypes)
+         .HasForeignKey(t => t.CategoryId).HasConstraintName("FK_WorkItemTypes_ActivityCategories").OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<WorkItemType>().HasIndex(t => t.CategoryId).HasDatabaseName("IX_WorkItemTypes_CategoryId");
         modelBuilder.Entity<WorkItem>().Property(w => w.WorkItemType).HasDefaultValue((object?)null).ValueGeneratedNever();
         modelBuilder.Entity<WorkItem>().HasOne(w => w.Type).WithMany(t => t.WorkItems)
          .HasForeignKey(w => w.WorkItemType).IsRequired().OnDelete(DeleteBehavior.NoAction);

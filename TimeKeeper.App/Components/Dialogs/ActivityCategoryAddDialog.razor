@@ -1,0 +1,26 @@
+﻿@inherits CbComponentBase
+
+<RadzenTextBox Name="txtCategoryName"
+    @bind-Value="@this.Draft.Name"
+    MaxLength="120"
+    Placeholder="Category name"
+    class="cb-width-100perc">
+</RadzenTextBox>
+
+@if (this.Error != null)
+{
+    <div role="alert" class="cb-error-text">@this.Error</div>
+}
+
+<div class="cb-dialog-actions">
+    <RadzenButton Name="btnAddCategory"
+        Text="Add"
+        Click="@this.btnAdd_OnClick"
+        Disabled="@this.Busy">
+    </RadzenButton>
+    <RadzenButton Name="btnCancelCategory"
+        Text="Cancel"
+        Click="@this.btnCancel_OnClick"
+        Disabled="@this.Busy">
+    </RadzenButton>
+</div>
