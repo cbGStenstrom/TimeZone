@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using TimeKeeper.Domain.Enums;
 using TimeKeeper.Domain.Models;
 using TimeKeeper.Domain.Services.Interfaces;
 
@@ -33,6 +34,11 @@ public partial class WorkflowEditorDialog : CbComponentBase
     private Workflow Draft { get; set; } = new();
 
     private string? Error { get; set; }
+
+    /// <summary>
+    ///  Gets the fixed role options shown for each step.
+    /// </summary>
+    private IReadOnlyList<WorkflowStepRoleOption> RoleOptions { get; } = WorkflowStepRoles.Options;
 
     #endregion properties
 
@@ -161,6 +167,7 @@ public partial class WorkflowEditorDialog : CbComponentBase
             {
                 Id = step.Id,
                 Name = step.Name,
+                Role = step.Role,
                 SortOrder = step.SortOrder,
                 CreatedBy = step.CreatedBy,
                 CreatedDate = step.CreatedDate,

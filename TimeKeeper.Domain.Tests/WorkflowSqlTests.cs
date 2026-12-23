@@ -4,7 +4,9 @@ using TimeKeeper.DataAccess.Entities;
 using TimeKeeper.Domain.Commands;
 using TimeKeeper.Domain.Queries;
 using Xunit;
+
 using Model = TimeKeeper.Domain.Models;
+using StepRole = TimeKeeper.Domain.Enums.WorkflowStepRole;
 namespace TimeKeeper.Domain.Tests;
 
 // Each test creates and removes only its own GUID-named database on the configured test server.
@@ -34,10 +36,14 @@ public class WorkflowSqlTests
         var query = new WorkflowQueryHandler(ctx);
 
         var workflow = NewWorkflow("Delivery", "New", "Active", "Done");
+        workflow.Steps[1].Role = StepRole.InReview;
+        workflow.Steps[2].Role = StepRole.Done;
         Assert.True(await handler.Handle(new SaveWorkflow(workflow, User), default));
         Assert.False(workflow.IsNew);
         Assert.Equal([1, 2, 3], workflow.Steps.Select(s => s.SortOrder));
         Assert.All(workflow.Steps, s => Assert.True(s.Id > 0));
+        Assert.Equal(StepRole.InReview, workflow.Steps[1].Role);
+        Assert.Equal(StepRole.Done, workflow.Steps[2].Role);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new SaveWorkflow(NewWorkflow("DELIVERY", "A"), User), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new SaveWorkflow(NewWorkflow("Other"), User), default));
@@ -52,6 +58,8 @@ public class WorkflowSqlTests
         Assert.Equal(["Finished", "Active", "New", "Archived"], saved.Steps.Select(s => s.Name));
         Assert.Equal([1, 2, 3, 4], saved.Steps.Select(s => s.SortOrder));
         Assert.Equal(ids.Reverse<int>(), saved.Steps.Take(3).Select(s => s.Id));
+        Assert.Equal(StepRole.Done, saved.Steps[0].Role);
+        Assert.Equal(StepRole.InReview, saved.Steps[1].Role);
 
         // Disable / enable filtering.
         Assert.True(await handler.Handle(new SetWorkflowEnabled(saved.Id, false, User), default));
@@ -139,6 +147,43 @@ public class WorkflowSqlTests
     }
 
     [SqlServerFact]
+    public async Task BulkWorkflowChangeRequiresOneChosenReviewStepForAllReviewActivities()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        await ctx.Database.EnsureCreatedAsync();
+        var workflows = new WorkflowCommandHandler(ctx);
+        var types = new WorkItemTypeCommandHandler(ctx);
+        var source = NewWorkflow("Source", "Current");
+        var target = NewWorkflow("Target", "Peer Check", "Quality Check", "Security Review", "Done");
+        target.Steps[0].Role = StepRole.InReview;
+        target.Steps[1].Role = StepRole.InReview;
+        target.Steps[2].Role = StepRole.InReview;
+        await workflows.Handle(new SaveWorkflow(source, User), default);
+        await workflows.Handle(new SaveWorkflow(target, User), default);
+
+        var type = new Model.WorkItemType { Name = "Story", WorkflowId = source.Id };
+        await types.Handle(new SaveWorkItemType(type, User), default);
+        await db.Execute("INSERT dbo.Projects(LongName,ShortName) VALUES('P','P')");
+        var projectId = await db.Scalar<int>("SELECT ID FROM dbo.Projects");
+        var reviewOne = await AddActivity(db, projectId, type.Id, "review-one", inReview: true);
+        var reviewTwo = await AddActivity(db, projectId, type.Id, "review-two", inReview: true);
+        var ordinary = await AddActivity(db, projectId, type.Id, "ordinary");
+
+        type.WorkflowId = target.Id;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => types.Handle(new SaveWorkItemType(type, User), default));
+        Assert.Equal(source.Id, await db.Scalar<int>($"SELECT WorkflowId FROM dbo.WorkItemTypes WHERE Id={type.Id}"));
+        Assert.Null(await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE Id={reviewOne}"));
+        Assert.Null(await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE Id={reviewTwo}"));
+        Assert.Null(await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE Id={ordinary}"));
+
+        await types.Handle(new SaveWorkItemType(type, User, target.Steps[2].Id), default);
+        Assert.Equal(target.Steps[2].Id, await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE Id={reviewOne}"));
+        Assert.Equal(target.Steps[2].Id, await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE Id={reviewTwo}"));
+        Assert.Equal(target.Steps[0].Id, await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE Id={ordinary}"));
+    }
+
+    [SqlServerFact]
     public async Task ActivityStepRulesOnAddAndUpdate()
     {
         await using var db = await IsolatedDatabase.Create();
@@ -194,7 +239,7 @@ public class WorkflowSqlTests
     public async Task SqlProjectTablesEnforceConstraints()
     {
         await using var db = await IsolatedDatabase.Create();
-        foreach (var table in new[] { "Workflows", "WorkflowSteps", "ActivityCategoryKinds", "ActivityCategories", "WorkItemTypes", "Projects", "Laborers", "WorkItems", "TimeEntries", "WorkItemWorkflowStepHistory" })
+        foreach (var table in new[] { "WorkflowStepRoles", "Workflows", "WorkflowSteps", "ActivityCategoryKinds", "ActivityCategories", "WorkItemTypes", "Projects", "Laborers", "WorkItems", "TimeEntries", "WorkItemWorkflowStepHistory" })
         {
             var script = File.ReadAllText(Path.Combine(RepositoryRoot(), "TimeKeeper.Data", "Tables", table + ".sql"));
             foreach (var batch in System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline))
@@ -215,6 +260,69 @@ public class WorkflowSqlTests
         Assert.Equal(0, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.WorkflowSteps"));
     }
 
+    [SqlServerFact]
+    public async Task WorkflowStepRoleMigrationIsIdempotentAndLeavesExistingStepsUnassigned()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await db.Execute("""
+            CREATE TABLE dbo.WorkflowSteps
+            (
+                Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_WorkflowSteps PRIMARY KEY,
+                WorkflowId INT NOT NULL,
+                Name NVARCHAR(120) NOT NULL,
+                SortOrder INT NOT NULL
+            );
+            INSERT dbo.WorkflowSteps(WorkflowId, Name, SortOrder) VALUES(1, 'In Review', 1);
+            """);
+
+        var scriptPath = Path.Combine(RepositoryRoot(), "TimeKeeper.Data", "Scripts", "032-WorkflowStepRoles.sql");
+        var script = await File.ReadAllTextAsync(scriptPath);
+        await db.Execute(script);
+
+        Assert.Equal(6, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.WorkflowStepRoles"));
+        Assert.Equal("Cancelled", await db.Scalar<string>("SELECT Name FROM dbo.WorkflowStepRoles WHERE Id=6"));
+        Assert.Null(await db.Scalar<int?>("SELECT WorkflowStepRoleId FROM dbo.WorkflowSteps WHERE Name='In Review'"));
+
+        await db.Execute("UPDATE dbo.WorkflowSteps SET WorkflowStepRoleId=3 WHERE Name='In Review'; UPDATE dbo.WorkflowStepRoles SET Name='Old Review Label' WHERE Id=3;");
+        await db.Execute(script);
+
+        Assert.Equal(6, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.WorkflowStepRoles"));
+        Assert.Equal("In Review", await db.Scalar<string>("SELECT Name FROM dbo.WorkflowStepRoles WHERE Id=3"));
+        Assert.Equal(3, await db.Scalar<int>("SELECT WorkflowStepRoleId FROM dbo.WorkflowSteps WHERE Name='In Review'"));
+
+        await db.Execute("INSERT dbo.WorkflowSteps(WorkflowId, Name, SortOrder, WorkflowStepRoleId) VALUES(1, 'Build', 2, 2), (1, 'Verify', 3, 2)");
+        Assert.Equal(2, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.WorkflowSteps WHERE WorkflowStepRoleId=2"));
+    }
+
+    [SqlServerFact]
+    public async Task WorkflowStepRoleMigrationRejectsConflictingSystemRoleNameWithoutChangingData()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await db.Execute("""
+            CREATE TABLE dbo.WorkflowSteps
+            (
+                Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_WorkflowSteps PRIMARY KEY,
+                WorkflowId INT NOT NULL,
+                Name NVARCHAR(120) NOT NULL,
+                SortOrder INT NOT NULL
+            );
+            CREATE TABLE dbo.WorkflowStepRoles
+            (
+                Id INT NOT NULL PRIMARY KEY,
+                Name NVARCHAR(60) COLLATE Latin1_General_100_CI_AS NOT NULL UNIQUE
+            );
+            INSERT dbo.WorkflowStepRoles(Id, Name) VALUES(99, 'Cancelled');
+            """);
+
+        var scriptPath = Path.Combine(RepositoryRoot(), "TimeKeeper.Data", "Scripts", "032-WorkflowStepRoles.sql");
+        var script = await File.ReadAllTextAsync(scriptPath);
+        var exception = await Assert.ThrowsAsync<SqlException>(() => db.Execute(script));
+
+        Assert.Equal(51032, exception.Number);
+        Assert.Equal(1, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.WorkflowStepRoles"));
+        Assert.Equal(99, await db.Scalar<int>("SELECT Id FROM dbo.WorkflowStepRoles WHERE Name='Cancelled'"));
+        Assert.Null(await db.Scalar<int?>("SELECT COL_LENGTH('dbo.WorkflowSteps', 'WorkflowStepRoleId')"));
+    }
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

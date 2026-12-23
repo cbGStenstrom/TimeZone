@@ -8,6 +8,11 @@ public partial class TimeKeeperDbContext
     public virtual DbSet<ActivityCategoryKind> ActivityCategoryKinds { get; set; } = null!;
     public virtual DbSet<Workflow> Workflows { get; set; } = null!;
     public virtual DbSet<WorkflowStep> WorkflowSteps { get; set; } = null!;
+
+    /// <summary>
+    ///  Gets or sets the system-defined workflow step roles.
+    /// </summary>
+    public virtual DbSet<WorkflowStepRole> WorkflowStepRoles { get; set; } = null!;
     public virtual DbSet<WorkItemWorkflowStepHistory> WorkItemWorkflowStepHistory { get; set; } = null!;
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
     {
@@ -73,6 +78,21 @@ public partial class TimeKeeperDbContext
             e.Property(w => w.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
             e.Property(w => w.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
         });
+        modelBuilder.Entity<WorkflowStepRole>(e =>
+        {
+            e.ToTable("WorkflowStepRoles", t => t.HasCheckConstraint("CK_WorkflowStepRoles_Name", "LEN(LTRIM(RTRIM(Name))) > 0"));
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Id).ValueGeneratedNever();
+            e.Property(r => r.Name).IsRequired().HasMaxLength(60).UseCollation("Latin1_General_100_CI_AS");
+            e.HasIndex(r => r.Name).IsUnique().HasDatabaseName("UQ_WorkflowStepRoles_Name");
+            e.HasData(
+                new WorkflowStepRole { Id = 1, Name = "Queued" },
+                new WorkflowStepRole { Id = 2, Name = "In Progress" },
+                new WorkflowStepRole { Id = 3, Name = "In Review" },
+                new WorkflowStepRole { Id = 4, Name = "In Test" },
+                new WorkflowStepRole { Id = 5, Name = "Done" },
+                new WorkflowStepRole { Id = 6, Name = "Cancelled" });
+        });
         modelBuilder.Entity<WorkflowStep>(e =>
         {
             e.ToTable("WorkflowSteps", t => t.HasCheckConstraint("CK_WorkflowSteps_Name", "LEN(LTRIM(RTRIM(Name))) > 0"));
@@ -81,12 +101,15 @@ public partial class TimeKeeperDbContext
             e.Property(s => s.Name).IsRequired().HasMaxLength(120).UseCollation("Latin1_General_100_CI_AS");
             e.HasIndex(s => new { s.WorkflowId, s.Name }).IsUnique().HasDatabaseName("UQ_WorkflowSteps_Workflow_Name");
             e.HasIndex(s => new { s.WorkflowId, s.SortOrder }).IsUnique().HasDatabaseName("UQ_WorkflowSteps_Workflow_SortOrder");
+            e.HasIndex(s => s.WorkflowStepRoleId).HasDatabaseName("IX_WorkflowSteps_WorkflowStepRoleId");
             e.Property(s => s.CreatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
             e.Property(s => s.UpdatedBy).IsRequired().HasMaxLength(120).HasDefaultValue("AUTO");
             e.Property(s => s.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
             e.Property(s => s.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
             e.HasOne(s => s.Workflow).WithMany(w => w.Steps).HasForeignKey(s => s.WorkflowId)
              .HasConstraintName("FK_WorkflowSteps_Workflows").OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(s => s.Role).WithMany(r => r.Steps).HasForeignKey(s => s.WorkflowStepRoleId)
+             .HasConstraintName("FK_WorkflowSteps_WorkflowStepRoles").OnDelete(DeleteBehavior.NoAction);
         });
         modelBuilder.Entity<WorkItemType>().HasOne(t => t.Workflow).WithMany(w => w.WorkItemTypes)
          .HasForeignKey(t => t.WorkflowId).HasConstraintName("FK_WorkItemTypes_Workflows").OnDelete(DeleteBehavior.NoAction);

@@ -6,6 +6,7 @@ using Radzen.Blazor;
 using TimeKeeper.App.Api.Services;
 using TimeKeeper.App.Components.Dialogs;
 using TimeKeeper.App.Components.WorkflowComponents;
+using TimeKeeper.Domain.Enums;
 using TimeKeeper.Domain.Models;
 using TimeKeeper.Domain.Services.Interfaces;
 using Xunit;
@@ -70,6 +71,25 @@ public class WorkflowManagerTests
         Assert.Equal("Dev", saved.Name);
         Assert.Equal(["Open", "Done"], saved.Steps.Select(s => s.Name));
         Assert.Equal([1, 2], saved.Steps.Select(s => s.SortOrder));
+    }
+
+    [Fact]
+    public void StepRoleDropdownSortsAlphabeticallyAndPreservesUnassignedAndSelectedRole()
+    {
+        using var context = CreateContext(new WorkflowServiceDouble());
+        var workflow = NewWorkflow(4, "Dev", 1);
+        workflow.Steps[0].Role = WorkflowStepRole.InReview;
+        var dialog = context.Render<WorkflowEditorDialog>(p => p.Add(c => c.Model, workflow));
+
+        var dropdown = dialog.FindComponent<RadzenDropDown<WorkflowStepRole?>>();
+        var options = Assert.IsAssignableFrom<IEnumerable<WorkflowStepRoleOption>>(dropdown.Instance.Data);
+
+        Assert.Equal(
+            ["Cancelled", "Done", "In Progress", "In Review", "In Test", "Queued"],
+            options.Select(option => option.Name));
+        Assert.Equal(WorkflowStepRole.InReview, dropdown.Instance.Value);
+        Assert.True(dropdown.Instance.AllowClear);
+        Assert.Equal("Unassigned", dropdown.Instance.Placeholder);
     }
 
     [Fact]

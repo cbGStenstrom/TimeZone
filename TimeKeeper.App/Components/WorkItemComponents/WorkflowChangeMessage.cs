@@ -27,8 +27,9 @@ public static class WorkflowChangeMessage
         }
 
         return $"Changing the workflow to '{newWorkflowName}' will automatically assign a step to {activities} of this type: "
-            + "closed Activities go to the last step, Activities in review go to a review step "
-            + "(or the first step if none exists), and all others go to the first step. Continue?";
+            + "closed Activities go to the last step, Activities in review use an In Review role "
+            + "(you will select one step for all of them when there are multiple; legacy name "
+            + "matching remains when no role is assigned), and all others go to the first step. Continue?";
     }
 
     #endregion public

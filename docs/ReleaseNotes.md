@@ -155,6 +155,17 @@ Activity Category Kind
 
 ---
 
+#### TECH-112
+
+Workflow Step Roles
+
+- Workflow steps can be assigned one fixed role: Queued, In Progress, In Review, In Test, Done or Cancelled; unassigned remains available
+- Role assignment is independent of the step name, and multiple steps may share a role
+- Existing steps remain unassigned; multiple In Review role targets require explicit selection (one target for all activities in bulk reassignment), and the legacy name fallback remains when no role is assigned
+- Database: new `WorkflowStepRoles` lookup and nullable `WorkflowSteps.WorkflowStepRoleId` foreign key (see Database Changes)
+
+---
+
 ### Enhancements
 
 #### Documentation Foundation
@@ -194,6 +205,13 @@ FEAT-031: adds the seeded `ActivityCategoryKinds` lookup (Code, Meeting, TimeOff
 `ActivityCategories.CategoryKindId` foreign key. Apply via schema compare (publish `TimeKeeper.Data`; note
 schema compare does not seed data) or run `TimeKeeper.Data\Scripts\031-ActivityCategoryKinds.sql`
 (idempotent, creates and seeds) before running this version.
+
+TECH-112: adds the seeded `WorkflowStepRoles` lookup and nullable `WorkflowSteps.WorkflowStepRoleId`
+foreign key. Publish the `TimeKeeper.Data` project, then run
+`TimeKeeper.Data\Scripts\032-WorkflowStepRoles.sql` against the target database to create/update the
+six system roles and add the column, foreign key and index. The script is idempotent, preserves step
+assignments and user-defined lookup rows, and reports role-name conflicts instead of silently
+overwriting them. Existing steps remain unassigned unless already explicitly assigned.
 
 ---
 

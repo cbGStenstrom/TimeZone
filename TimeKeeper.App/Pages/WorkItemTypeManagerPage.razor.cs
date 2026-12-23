@@ -1,11 +1,12 @@
-﻿using Microsoft.AspNetCore.Components;
+﻿using static System.Runtime.InteropServices.JavaScript.JSType;
+using Microsoft.AspNetCore.Components;
 using Radzen;
 using Radzen.Blazor;
 using TimeKeeper.App.Components.Dialogs;
 using TimeKeeper.App.Components.Pages;
+using TimeKeeper.App.Components.WorkItemComponents;
 using TimeKeeper.Domain.Models;
 using TimeKeeper.Domain.Services.Interfaces;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace TimeKeeper.App.Pages;
 
@@ -188,17 +189,12 @@ public partial class WorkItemTypeManagerPage : CbPageBase
     ///  The work item type draft to save.</param>
     /// <returns>
     ///  A task that represents the asynchronous save operation.</returns>
-    private async Task UpdateWorkItemType(WorkItemType dataModel)
+    private async Task UpdateWorkItemType(WorkItemTypeUpdateRequest request)
     {
-        // WHAT: Ensure that the data model is not null before proceeding with the update operation.
-        // WHY: This check prevents null reference exceptions and ensures that the update logic only
-        //  executes when a valid data model is provided.
-        if (dataModel == null) return;
-
         // WHAT: Save the current draft and reload data.
         // WHY: This is the standard update operation for a draft, ensuring that changes are persisted
         //  and the UI reflects the latest state.
-        await TypeService.Save(dataModel, SessionSvc.User!);
+        await TypeService.Save(request.Model, SessionSvc.User!, request.InReviewStepId);
     }
 
     #endregion Data
@@ -236,16 +232,16 @@ public partial class WorkItemTypeManagerPage : CbPageBase
         }
     }
 
-    private async Task DataGrid_OnUpdate(WorkItemType workItemTypeModel)
+    private async Task DataGrid_OnUpdate(WorkItemTypeUpdateRequest request)
     {
         try
         {
-            await this.UpdateWorkItemType(workItemTypeModel);
+            await this.UpdateWorkItemType(request);
             await ReloadWorkitemTypes();
         }
         catch(Exception ex)
         {
-            Logger.LogError(ex, "Error updating work item type with ID {WorkItemTypeId}", workItemTypeModel.Id);
+            Logger.LogError(ex, "Error updating work item type with ID {WorkItemTypeId}", request.Model.Id);
             await this.DialogSvc.Alert("An error occurred while updating the work item type.", "Save Failed");
         }
     }
