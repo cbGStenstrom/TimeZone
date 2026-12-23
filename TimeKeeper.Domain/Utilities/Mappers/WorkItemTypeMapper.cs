@@ -12,6 +12,8 @@ public static class WorkItemTypeMapper
         IsEnabled = e.IsEnabled,
         WorkflowId = e.WorkflowId,
         WorkflowName = e.Workflow?.Name,
+        CategoryId = e.CategoryId,
+        CategoryName = e.Category?.Name,
         CreatedDate = e.CreatedDate,
         CreatedBy = e.CreatedBy,
         UpdatedDate = e.UpdatedDate,

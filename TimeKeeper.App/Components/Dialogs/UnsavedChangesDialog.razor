@@ -1,0 +1,20 @@
+@inherits CbComponentBase
+
+<p>@this.Message</p>
+
+<div class="cb-dialog-actions">
+    <RadzenButton Name="btnUnsavedSave"
+        Text="Save"
+        Click="@this.btnSave_OnClick">
+    </RadzenButton>
+    <RadzenButton Name="btnUnsavedDiscard"
+        Text="Discard"
+        ButtonStyle="ButtonStyle.Danger"
+        Click="@this.btnDiscard_OnClick">
+    </RadzenButton>
+    <RadzenButton Name="btnUnsavedCancel"
+        Text="Cancel"
+        ButtonStyle="ButtonStyle.Light"
+        Click="@this.btnCancel_OnClick">
+    </RadzenButton>
+</div>

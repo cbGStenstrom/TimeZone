@@ -26,6 +26,12 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         [Parameter]
         public IEnumerable<Workflow> Workflows { get; set; } = [];
 
+        /// <summary>
+        ///  Gets or sets the categories offered in the edit dropdown.
+        /// </summary>
+        [Parameter]
+        public IEnumerable<ActivityCategory> Categories { get; set; } = [];
+
         #endregion parameters
 
         #region properties
@@ -38,6 +44,10 @@ namespace TimeKeeper.App.Components.WorkItemComponents
         private int? _originalWorkflowId;
 
         private string? _originalWorkflowName;
+
+        private int? _originalCategoryId;
+
+        private string? _originalCategoryName;
 
         protected RadzenDataGrid<WorkItemType> DataGrid = default!;
 
@@ -120,6 +130,8 @@ namespace TimeKeeper.App.Components.WorkItemComponents
 
                 this._originalWorkflowId = dataItem.WorkflowId;
                 this._originalWorkflowName = dataItem.WorkflowName;
+                this._originalCategoryId = dataItem.CategoryId;
+                this._originalCategoryName = dataItem.CategoryName;
                 this.DataGrid?.EditRow(dataItem);
                 this.EditableDataItem = dataItem;
                 return;
@@ -204,6 +216,8 @@ namespace TimeKeeper.App.Components.WorkItemComponents
 
             dataItem.WorkflowId = this._originalWorkflowId;
             dataItem.WorkflowName = this._originalWorkflowName;
+            dataItem.CategoryId = this._originalCategoryId;
+            dataItem.CategoryName = this._originalCategoryName;
         }
 
         /// <summary>

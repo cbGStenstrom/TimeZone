@@ -22,9 +22,17 @@ public partial class WorkItemTypeManagerPage : CbPageBase
     [Inject]
     public IWorkflowService WorkflowSvc { get; set; } = default!;
 
+    [Inject]
+    public IActivityCategoryService CategorySvc { get; set; } = default!;
+
     #endregion dependencies
 
     #region properties
+
+    /// <summary>
+    ///  Gets the categories that can be assigned to an Activity Type.
+    /// </summary>
+    private List<ActivityCategory> Categories { get; set; } = [];
 
     /// <summary>
     ///  Gets the enabled workflows that can be assigned to an Activity Type.
@@ -166,6 +174,7 @@ public partial class WorkItemTypeManagerPage : CbPageBase
     private async Task ReloadWorkitemTypes() 
     {
         this.Workflows = await this.WorkflowSvc.GetWorkflows(true);
+        this.Categories = await this.CategorySvc.GetCategories();
         this._rows = await this.TypeService.GetTypes();
         this.FilterWorkItemTypes();
     }
