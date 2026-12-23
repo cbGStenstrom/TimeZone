@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using TimeKeeper.DataAccess.Entities;
 using TimeKeeper.Domain.Commands;
@@ -14,12 +14,12 @@ public class ActivityCategoryTests
     [Fact]
     public void ValidateTrimsAndRejectsBlankOrTooLongNames()
     {
-        var ok = new Model.ActivityCategory { Name = "  Billable " };
+        var ok = new Model.ActivityCategory { Name = "  Billable ", KindId = 1 };
         ok.Validate();
         Assert.Equal("Billable", ok.Name);
 
-        Assert.Throws<InvalidOperationException>(() => new Model.ActivityCategory { Name = "   " }.Validate());
-        Assert.Throws<InvalidOperationException>(() => new Model.ActivityCategory { Name = new string('x', 121) }.Validate());
+        Assert.Throws<InvalidOperationException>(() => new Model.ActivityCategory { Name = "   ", KindId = 1 }.Validate());
+        Assert.Throws<InvalidOperationException>(() => new Model.ActivityCategory { Name = new string('x', 121), KindId = 1 }.Validate());
     }
 
     [Fact]
@@ -39,12 +39,12 @@ public class ActivityCategoryTests
         var categories = new ActivityCategoryCommandHandler(ctx);
         var types = new WorkItemTypeCommandHandler(ctx);
 
-        var billable = new Model.ActivityCategory { Name = "Billable" };
+        var billable = new Model.ActivityCategory { Name = "Billable", KindId = 1 };
         Assert.True(await categories.Handle(new SaveActivityCategory(billable, User), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            categories.Handle(new SaveActivityCategory(new Model.ActivityCategory { Name = "BILLABLE" }, User), default));
+            categories.Handle(new SaveActivityCategory(new Model.ActivityCategory { Name = "BILLABLE", KindId = 1 }, User), default));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            categories.Handle(new SaveActivityCategory(new Model.ActivityCategory { Name = " " }, User), default));
+            categories.Handle(new SaveActivityCategory(new Model.ActivityCategory { Name = " ", KindId = 1 }, User), default));
 
         var type = new Model.WorkItemType { Name = "Bug", CategoryId = billable.Id };
         await types.Handle(new SaveWorkItemType(type, User), default);
@@ -54,6 +54,19 @@ public class ActivityCategoryTests
         Assert.True(row.IsInUse);
         var listed = Assert.Single(await new WorkItemTypeQueryHandler(ctx).Handle(new(), default));
         Assert.Equal("Billable", listed.CategoryName);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            categories.Handle(new SaveActivityCategory(new Model.ActivityCategory { Name = "NoKind" }, User), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            categories.Handle(new SaveActivityCategory(new Model.ActivityCategory { Name = "BadKind", KindId = 99 }, User), default));
+
+        var kinds = await new ActivityCategoryQueryHandler(ctx).Handle(new GetActivityCategoryKinds(), default);
+        Assert.Equal(["Code", "Meeting", "TimeOff", "Other"], kinds.Select(k => k.Name));
+
+        var edit = row.Draft();
+        edit.KindId = 2;
+        Assert.True(await categories.Handle(new SaveActivityCategory(edit, User), default));
+        Assert.Equal("Meeting", Assert.Single(await new ActivityCategoryQueryHandler(ctx).Handle(new GetActivityCategories(), default)).KindName);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => categories.Handle(new DeleteActivityCategory(billable.Id), default));
 

@@ -194,7 +194,7 @@ public class WorkflowSqlTests
     public async Task SqlProjectTablesEnforceConstraints()
     {
         await using var db = await IsolatedDatabase.Create();
-        foreach (var table in new[] { "Workflows", "WorkflowSteps", "ActivityCategories", "WorkItemTypes", "Projects", "Laborers", "WorkItems", "TimeEntries", "WorkItemWorkflowStepHistory" })
+        foreach (var table in new[] { "Workflows", "WorkflowSteps", "ActivityCategoryKinds", "ActivityCategories", "WorkItemTypes", "Projects", "Laborers", "WorkItems", "TimeEntries", "WorkItemWorkflowStepHistory" })
         {
             var script = File.ReadAllText(Path.Combine(RepositoryRoot(), "TimeKeeper.Data", "Tables", table + ".sql"));
             foreach (var batch in System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline))

@@ -113,11 +113,93 @@ public class ActivityCategoryTests
         Assert.Contains(ActivityCategory.NameRequiredMessage, dialog.Find("[role=alert]").TextContent);
 
         service.Error = null;
+        var alerts = 0;
+        var dialogs = context.Services.GetRequiredService<DialogService>();
+        dialogs.OnOpen += (_, _, _, _) =>
+        {
+            alerts++;
+            dialogs.Close(true);
+        };
         var box = dialog.FindComponents<RadzenTextBox>().First(b => b.Instance.Name == "txtCategoryName");
         await dialog.InvokeAsync(() => box.Instance.ValueChanged.InvokeAsync("Billable"));
         await Click(dialog, "btnAddCategory", 0);
+        Assert.Equal(1, alerts);
+        Assert.Empty(dialog.FindAll("[role=alert]"));
+        Assert.Empty(service.Saved);
 
+        var kind = dialog.FindComponent<RadzenDropDown<int?>>();
+        await dialog.InvokeAsync(() => kind.Instance.ValueChanged.InvokeAsync(1));
+        await Click(dialog, "btnAddCategory", 0);
+
+        Assert.Equal(1, alerts);
         Assert.Equal("Billable", Assert.Single(service.Saved).Name);
+    }
+
+    [Fact]
+    public async Task SavingARowWithoutAKindShowsAnAlertAndKeepsTheEdit()
+    {
+        using var context = CreateContext();
+        var alerts = 0;
+        var dialogs = context.Services.GetRequiredService<DialogService>();
+        dialogs.OnOpen += (_, _, _, _) =>
+        {
+            alerts++;
+            dialogs.Close(true);
+        };
+        var saves = 0;
+        var rows = new List<ActivityCategory> { NewCategory(1, "Legacy", kindId: null) };
+        var grid = context.Render<ActivityCategoryGridComponent>(p => p
+            .Add(c => c.Categories, rows)
+            .Add(c => c.OnSave, _ =>
+            {
+                saves++;
+                return Task.FromResult<string?>(null);
+            }));
+
+        await Click(grid, "btnEditCategory", 0);
+        rows[0].Name = "Renamed";
+        await Click(grid, "btnSaveCategory", 0);
+
+        Assert.Equal(1, alerts);
+        Assert.Equal(0, saves);
+        Assert.Empty(grid.FindAll("[role=alert]"));
+        Assert.Equal("Renamed", rows[0].Name);
+        Assert.Single(Buttons(grid, "btnSaveCategory"));
+    }
+
+    [Fact]
+    public async Task SavingARowWithABlankNameStillShowsTheInlineNameError()
+    {
+        using var context = CreateContext();
+        var rows = new List<ActivityCategory> { NewCategory(1, "Legacy", kindId: null) };
+        var grid = context.Render<ActivityCategoryGridComponent>(p => p
+            .Add(c => c.Categories, rows)
+            .Add(c => c.OnSave, _ => Task.FromResult<string?>(ActivityCategory.NameRequiredMessage)));
+
+        await Click(grid, "btnEditCategory", 0);
+        rows[0].Name = " ";
+        await Click(grid, "btnSaveCategory", 0);
+
+        Assert.Contains(ActivityCategory.NameRequiredMessage, grid.Find("[role=alert]").TextContent);
+    }
+
+    [Fact]
+    public async Task SavedKindShowsImmediatelyEvenWhenTheRowIsNotReloaded()
+    {
+        using var context = CreateContext();
+        var rows = new List<ActivityCategory> { NewCategory(1, "Legacy", kindId: null) };
+        var grid = context.Render<ActivityCategoryGridComponent>(p => p
+            .Add(c => c.Categories, rows)
+            .Add(c => c.Kinds, [new ActivityCategoryKind { Id = 2, Name = "Meeting" }])
+            .Add(c => c.OnSave, _ => Task.FromResult<string?>(null)));
+
+        await Click(grid, "btnEditCategory", 0);
+        var kind = grid.FindComponent<RadzenDropDown<int?>>();
+        await grid.InvokeAsync(() => kind.Instance.ValueChanged.InvokeAsync(2));
+        await Click(grid, "btnSaveCategory", 0);
+
+        Assert.Contains("Meeting", grid.FindAll("td").Select(td => td.TextContent.Trim()));
+        Assert.Empty(grid.FindAll(".cb-category-kind-missing"));
     }
 
     [Fact]
@@ -205,9 +287,9 @@ public class ActivityCategoryTests
         return context;
     }
 
-    private static ActivityCategory NewCategory(int id, string name, int types = 0, int activities = 0)
+    private static ActivityCategory NewCategory(int id, string name, int types = 0, int activities = 0, int? kindId = 1)
     {
-        return new ActivityCategory { Id = id, IsNew = false, Name = name, ActivityTypeCount = types, ActivityCount = activities };
+        return new ActivityCategory { Id = id, IsNew = false, Name = name, KindId = kindId, KindName = kindId == null ? null : "Code", ActivityTypeCount = types, ActivityCount = activities };
     }
 
     public class ThrowingProxy : DispatchProxy
@@ -235,6 +317,12 @@ public class ActivityCategoryTests
         }
 
         public Task<List<ActivityCategory>> GetCategories() => Task.FromResult(this.Rows);
+
+        public Task<List<ActivityCategoryKind>> GetKinds() => Task.FromResult(new List<ActivityCategoryKind>
+        {
+            new() { Id = 1, Name = "Code" },
+            new() { Id = 2, Name = "Meeting" }
+        });
 
         public Task Save(ActivityCategory model, Laborer user)
         {

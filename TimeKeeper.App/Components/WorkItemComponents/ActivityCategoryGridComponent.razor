@@ -64,6 +64,31 @@
             </EditTemplate>
         </RadzenDataGridColumn>
 
+        @* Kind *@
+        <RadzenDataGridColumn TItem="ActivityCategory" Property="@nameof(ActivityCategory.KindName)" Title="Kind" Width="200px">
+            <Template Context="category">
+                @if (category.IsKindMissing)
+                {
+                    <span class="cb-category-kind-missing" title="Choose a Kind for this Category">Not set</span>
+                }
+                else
+                {
+                    @category.KindName
+                }
+            </Template>
+            <EditTemplate Context="category">
+                <RadzenDropDown @bind-Value="category.KindId"
+                    Data="@this.Kinds"
+                    TValue="int?"
+                    TextProperty="@nameof(ActivityCategoryKind.Name)"
+                    ValueProperty="@nameof(ActivityCategoryKind.Id)"
+                    Name="ddlGridCategoryKind"
+                    Placeholder="Select a Kind"
+                    class="cb-width-100perc">
+                </RadzenDropDown>
+            </EditTemplate>
+        </RadzenDataGridColumn>
+
         @* Activity Type Count *@
         <RadzenDataGridColumn TItem="ActivityCategory"
             TextAlign="@TextAlign.Center"

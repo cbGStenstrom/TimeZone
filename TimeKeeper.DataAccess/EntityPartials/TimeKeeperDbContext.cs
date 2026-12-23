@@ -5,6 +5,7 @@ public partial class TimeKeeperDbContext
 {
     public virtual DbSet<WorkItemType> WorkItemTypes { get; set; } = null!;
     public virtual DbSet<ActivityCategory> ActivityCategories { get; set; } = null!;
+    public virtual DbSet<ActivityCategoryKind> ActivityCategoryKinds { get; set; } = null!;
     public virtual DbSet<Workflow> Workflows { get; set; } = null!;
     public virtual DbSet<WorkflowStep> WorkflowSteps { get; set; } = null!;
     public virtual DbSet<WorkItemWorkflowStepHistory> WorkItemWorkflowStepHistory { get; set; } = null!;
@@ -36,6 +37,22 @@ public partial class TimeKeeperDbContext
             e.Property(c => c.CreatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
             e.Property(c => c.UpdatedDate).HasColumnType("datetime").HasDefaultValueSql("getutcdate()");
         });
+        modelBuilder.Entity<ActivityCategoryKind>(e =>
+        {
+            e.ToTable("ActivityCategoryKinds", t => t.HasCheckConstraint("CK_ActivityCategoryKinds_Name", "LEN(LTRIM(RTRIM(Name))) > 0"));
+            e.HasKey(k => k.Id);
+            e.Property(k => k.Id).ValueGeneratedNever();
+            e.Property(k => k.Name).IsRequired().HasMaxLength(60).UseCollation("Latin1_General_100_CI_AS");
+            e.HasIndex(k => k.Name).IsUnique().HasDatabaseName("UQ_ActivityCategoryKinds_Name");
+            e.HasData(
+                new ActivityCategoryKind { Id = 1, Name = "Code" },
+                new ActivityCategoryKind { Id = 2, Name = "Meeting" },
+                new ActivityCategoryKind { Id = 3, Name = "TimeOff" },
+                new ActivityCategoryKind { Id = 4, Name = "Other" });
+        });
+        modelBuilder.Entity<ActivityCategory>().HasOne(c => c.Kind).WithMany(k => k.Categories)
+         .HasForeignKey(c => c.CategoryKindId).HasConstraintName("FK_ActivityCategories_ActivityCategoryKinds").OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<ActivityCategory>().HasIndex(c => c.CategoryKindId).HasDatabaseName("IX_ActivityCategories_CategoryKindId");
         modelBuilder.Entity<WorkItemType>().HasOne(t => t.Category).WithMany(c => c.WorkItemTypes)
          .HasForeignKey(t => t.CategoryId).HasConstraintName("FK_WorkItemTypes_ActivityCategories").OnDelete(DeleteBehavior.NoAction);
         modelBuilder.Entity<WorkItemType>().HasIndex(t => t.CategoryId).HasDatabaseName("IX_WorkItemTypes_CategoryId");

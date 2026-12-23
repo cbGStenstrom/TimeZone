@@ -142,6 +142,19 @@ Show Workflow Step in Work Item Manager Grid
 
 ---
 
+#### FEAT-031
+
+Activity Category Kind
+
+- Each Activity Category has a system-defined Kind chosen from a fixed list: Code, Meeting, TimeOff, Other; the category name stays free text
+- The Type Category Manager has a Kind column and a Kind drop-down when adding or editing; Save is blocked until a Kind is chosen
+- Existing categories keep no Kind and show "Not set" in the grid until a Kind is assigned
+- New `IActivityCapabilityPolicy` is the only place that maps Kind to behavior; `SupportsSoftwareLifecycle(activity)` is true only when the activity's type's category Kind is Code, and false when the type, category or Kind is missing (fails closed, never infers from names)
+- Adding a Kind later: add a row to `ActivityCategoryKinds` with a new Id in a SQL script, add the same Id to the `CategoryKind` enum, and map it in `ActivityCapabilityPolicy`
+- Database: new `ActivityCategoryKinds` lookup and nullable `ActivityCategories.CategoryKindId` (see Database Changes)
+
+---
+
 ### Enhancements
 
 #### Documentation Foundation
@@ -176,6 +189,11 @@ None.
 FEAT-029: adds the `ActivityCategories` table and a nullable `WorkItemTypes.CategoryId` foreign key.
 Publish the `TimeKeeper.Data` project, or run `TimeKeeper.Data\Scripts\029-ActivityCategories.sql`
 (idempotent) against existing databases before running this version.
+
+FEAT-031: adds the seeded `ActivityCategoryKinds` lookup (Code, Meeting, TimeOff, Other) and a nullable
+`ActivityCategories.CategoryKindId` foreign key. Apply via schema compare (publish `TimeKeeper.Data`; note
+schema compare does not seed data) or run `TimeKeeper.Data\Scripts\031-ActivityCategoryKinds.sql`
+(idempotent, creates and seeds) before running this version.
 
 ---
 

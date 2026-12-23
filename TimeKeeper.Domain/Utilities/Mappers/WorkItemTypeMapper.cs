@@ -14,6 +14,7 @@ public static class WorkItemTypeMapper
         WorkflowName = e.Workflow?.Name,
         CategoryId = e.CategoryId,
         CategoryName = e.Category?.Name,
+        CategoryKindId = e.Category?.CategoryKindId,
         CreatedDate = e.CreatedDate,
         CreatedBy = e.CreatedBy,
         UpdatedDate = e.UpdatedDate,

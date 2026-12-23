@@ -14,6 +14,8 @@ public static class ActivityCategoryMapper
         Id = e.Id,
         IsNew = false,
         Name = e.Name,
+        KindId = e.CategoryKindId,
+        KindName = e.Kind?.Name,
         CreatedDate = e.CreatedDate,
         CreatedBy = e.CreatedBy,
         UpdatedDate = e.UpdatedDate,

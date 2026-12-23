@@ -13,6 +13,16 @@ public partial class ActivityCategoryAddDialog : CbComponentBase
 
     #endregion dependencies
 
+    #region parameters
+
+    /// <summary>
+    ///  Gets or sets the Kinds that can be chosen for the category.
+    /// </summary>
+    [Parameter]
+    public IEnumerable<ActivityCategoryKind> Kinds { get; set; } = [];
+
+    #endregion parameters
+
     #region properties
 
     private bool Busy { get; set; }
@@ -32,6 +42,13 @@ public partial class ActivityCategoryAddDialog : CbComponentBase
     ///  A task that represents the asynchronous operation.</returns>
     private async Task btnAdd_OnClick()
     {
+        if (this.Draft.KindId == null && !string.IsNullOrWhiteSpace(this.Draft.Name))
+        {
+            this.Error = null;
+            await this.DialogSvc.Alert(ActivityCategory.KindRequiredMessage, "Kind Required");
+            return;
+        }
+
         this.Busy = true;
         try
         {

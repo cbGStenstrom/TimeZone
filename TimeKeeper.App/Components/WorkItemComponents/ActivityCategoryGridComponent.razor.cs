@@ -18,6 +18,12 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
     public IEnumerable<ActivityCategory> Categories { get; set; } = [];
 
     /// <summary>
+    ///  Gets or sets the Kinds that can be chosen in edit mode.
+    /// </summary>
+    [Parameter]
+    public IEnumerable<ActivityCategoryKind> Kinds { get; set; } = [];
+
+    /// <summary>
     ///  Gets or sets the delete callback.
     /// </summary>
     [Parameter]
@@ -48,6 +54,10 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
     private ActivityCategory? _editing;
 
     private string _originalName = "";
+
+    private int? _originalKindId;
+
+    private string? _originalKindName;
 
     #endregion fields
 
@@ -92,7 +102,7 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
         //  decides whether to keep the edits.
         if (this._editing != null)
         {
-            if (this._editing.Name != this._originalName)
+            if (this._editing.Name != this._originalName || this._editing.KindId != this._originalKindId)
             {
                 var choice = await this.DialogSvc.OpenAsync<UnsavedChangesDialog>(
                     "Unsaved changes",
@@ -119,6 +129,8 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
         }
 
         this._originalName = category.Name;
+        this._originalKindId = category.KindId;
+        this._originalKindName = category.KindName;
         this._editing = category;
         this.Error = null;
         await this.DataGrid.EditRow(category);
@@ -150,6 +162,15 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
     private async Task<bool> Save(ActivityCategory category)
     {
         this.Error = null;
+
+        // WHAT: A missing Kind is reported in an alert dialog, but only once the name is present.
+        // WHY: Name validation stays inline and takes precedence; the row stays in edit mode with its changes.
+        if (category.KindId == null && !string.IsNullOrWhiteSpace(category.Name))
+        {
+            await this.DialogSvc.Alert(ActivityCategory.KindRequiredMessage, "Kind Required");
+            return false;
+        }
+
         if (this.OnSave != null)
         {
             this.Error = await this.OnSave(category);
@@ -157,6 +178,8 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
 
         if (this.Error != null) return false;
 
+        // WHY: The row object may still be displayed after a reload, so show the chosen Kind right away.
+        category.KindName = this.Kinds.FirstOrDefault(k => k.Id == category.KindId)?.Name ?? category.KindName;
         this.StopEditing(false);
         return true;
     }
@@ -165,13 +188,18 @@ public partial class ActivityCategoryGridComponent : CbComponentBase
     ///  Leaves edit mode.
     /// </summary>
     /// <param name="restore">
-    ///  Whether the original name is put back.</param>
+    ///  Whether the original name and kind are put back.</param>
     private void StopEditing(bool restore)
     {
         if (this._editing == null) return;
 
         var row = this._editing;
-        if (restore) row.Name = this._originalName;
+        if (restore)
+        {
+            row.Name = this._originalName;
+            row.KindId = this._originalKindId;
+            row.KindName = this._originalKindName;
+        }
         this._editing = null;
         this.Error = null;
         this.DataGrid.CancelEditRow(row);
