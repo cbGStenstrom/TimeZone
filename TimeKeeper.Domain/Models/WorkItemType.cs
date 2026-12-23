@@ -12,6 +12,7 @@ public class WorkItemType
     public string? WorkflowName { get; set; }
     public int? CategoryId { get; set; }
     public string? CategoryName { get; set; }
+    public int? CategoryKindId { get; set; }
     public int ActivityCount { get; set; }
     public DateTime CreatedDate { get; set; }
     public string CreatedBy { get; set; } = "";

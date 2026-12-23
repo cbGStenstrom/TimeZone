@@ -26,6 +26,11 @@ public partial class TypeCategoryManagerPage : CbPageBase
     /// </summary>
     private List<ActivityCategory> Categories { get; set; } = [];
 
+    /// <summary>
+    ///  Gets the Kinds a category can be assigned.
+    /// </summary>
+    private List<ActivityCategoryKind> Kinds { get; set; } = [];
+
     #endregion properties
 
     #region lifecycle
@@ -40,6 +45,7 @@ public partial class TypeCategoryManagerPage : CbPageBase
         await base.OnInitializedAsync();
         if (this.SessionSvc.User != null)
         {
+            this.Kinds = await this.CategorySvc.GetKinds();
             await this.ReloadCategories();
         }
     }
@@ -55,7 +61,9 @@ public partial class TypeCategoryManagerPage : CbPageBase
     ///  A task that represents the asynchronous operation.</returns>
     private async Task btnAdd_OnClick()
     {
-        if (await this.DialogSvc.OpenAsync<ActivityCategoryAddDialog>("Add New Category") == true)
+        if (await this.DialogSvc.OpenAsync<ActivityCategoryAddDialog>(
+                "Add New Category",
+                new Dictionary<string, object> { { nameof(ActivityCategoryAddDialog.Kinds), this.Kinds } }) == true)
         {
             await this.ReloadCategories();
         }

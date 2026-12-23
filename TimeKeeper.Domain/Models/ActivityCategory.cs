@@ -23,6 +23,11 @@ public class ActivityCategory
     public const string NameDuplicateMessage = "A Category with this name already exists.";
 
     /// <summary>
+    ///  The message shown when no Kind is chosen or the chosen Kind does not exist.
+    /// </summary>
+    public const string KindRequiredMessage = "Kind is required.";
+
+    /// <summary>
     ///  The message shown when deleting a category that is assigned to an Activity Type.
     /// </summary>
     public const string InUseMessage = "This Category is assigned to Activity Types and cannot be deleted. Refresh the list.";
@@ -45,6 +50,22 @@ public class ActivityCategory
     ///  Gets or sets the category name, unique across categories (case-insensitive).
     /// </summary>
     public string Name { get; set; } = "";
+
+    /// <summary>
+    ///  Gets or sets the identifier of the category's Kind; <see langword="null"/> for categories
+    ///  that have not been assigned one yet.
+    /// </summary>
+    public int? KindId { get; set; }
+
+    /// <summary>
+    ///  Gets or sets the name of the category's Kind.
+    /// </summary>
+    public string? KindName { get; set; }
+
+    /// <summary>
+    ///  Gets a value indicating whether the category still needs a Kind assigned.
+    /// </summary>
+    public bool IsKindMissing => this.KindId == null;
 
     /// <summary>
     ///  Gets or sets the number of Activity Types assigned to the category.
@@ -93,16 +114,21 @@ public class ActivityCategory
     public ActivityCategory Draft() => (ActivityCategory)this.MemberwiseClone();
 
     /// <summary>
-    ///  Trims the name and checks that it is present and not too long.
+    ///  Trims the name and checks that it is present and not too long, and that a Kind is chosen.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    ///  Thrown when the name is blank or longer than <see cref="MaxNameLength"/>.</exception>
+    ///  Thrown when the name is blank or longer than <see cref="MaxNameLength"/>, or no Kind is chosen.</exception>
     public void Validate()
     {
         this.Name = (this.Name ?? "").Trim();
         if (this.Name.Length == 0 || this.Name.Length > MaxNameLength)
         {
             throw new InvalidOperationException(NameRequiredMessage);
+        }
+
+        if (this.KindId == null)
+        {
+            throw new InvalidOperationException(KindRequiredMessage);
         }
     }
 

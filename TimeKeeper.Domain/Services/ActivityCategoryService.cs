@@ -24,6 +24,13 @@ public class ActivityCategoryService(IMediator mediator) : IActivityCategoryServ
     public Task<List<ActivityCategory>> GetCategories() => mediator.Send(new GetActivityCategories());
 
     /// <summary>
+    ///  Gets the system-defined Kinds a category can be assigned.
+    /// </summary>
+    /// <returns>
+    ///  A task whose result is the kinds ordered by identifier.</returns>
+    public Task<List<ActivityCategoryKind>> GetKinds() => mediator.Send(new GetActivityCategoryKinds());
+
+    /// <summary>
     ///  Saves a category.
     /// </summary>
     /// <param name="model">

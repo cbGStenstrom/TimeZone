@@ -69,7 +69,12 @@ public class ActivityCategoryCommandHandler(TimeKeeperDbContext ctx) :
                                await ctx.ActivityCategories.SingleOrDefaultAsync(c => c.Id == m.Id, cToken) ??
                                throw new InvalidOperationException("Category no longer exists. Refresh the list.");
 
-        if (!m.IsNew && entity.Name == m.Name) return false;
+        if (!await ctx.ActivityCategoryKinds.AnyAsync(k => k.Id == m.KindId, cToken))
+        {
+            throw new InvalidOperationException(Models.ActivityCategory.KindRequiredMessage);
+        }
+
+        if (!m.IsNew && entity.Name == m.Name && entity.CategoryKindId == m.KindId) return false;
 
         if (m.IsNew)
         {
@@ -79,6 +84,7 @@ public class ActivityCategoryCommandHandler(TimeKeeperDbContext ctx) :
         }
 
         entity.Name = m.Name;
+        entity.CategoryKindId = m.KindId;
         entity.UpdatedDate = DateTime.UtcNow;
         entity.UpdatedBy = request.User.Username;
 

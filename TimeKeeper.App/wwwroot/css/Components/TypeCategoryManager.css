@@ -10,6 +10,11 @@
   margin: 0 1rem;
 }
 
+.cb-category-kind-missing {
+  color: var(--color-danger);
+  font-weight: bold;
+}
+
 .cb-dialog-actions {
   display: flex;
   gap: 0.5rem;
