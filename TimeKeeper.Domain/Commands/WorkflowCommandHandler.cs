@@ -183,6 +183,7 @@ public class WorkflowCommandHandler(TimeKeeperDbContext ctx) :
         {
             var step = model.Steps[i];
             var stepEntity = step.Id == 0 ? null : entity.Steps.Single(s => s.Id == step.Id);
+            var roleId = step.Role.HasValue ? (int?)step.Role.Value : null;
 
             if (stepEntity == null)
             {
@@ -190,13 +191,15 @@ public class WorkflowCommandHandler(TimeKeeperDbContext ctx) :
                 entity.Steps.Add(stepEntity);
             }
 
-            if (stepEntity.Name != step.Name || stepEntity.SortOrder != i + 1)
+            if (stepEntity.Name != step.Name || stepEntity.SortOrder != i + 1 ||
+                stepEntity.WorkflowStepRoleId != roleId)
             {
                 stepEntity.UpdatedDate = now;
                 stepEntity.UpdatedBy = user;
             }
 
             stepEntity.Name = step.Name;
+            stepEntity.WorkflowStepRoleId = roleId;
             stepEntity.SortOrder = i + 1;
         }
     }

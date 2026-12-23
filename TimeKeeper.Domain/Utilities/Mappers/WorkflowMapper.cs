@@ -1,3 +1,5 @@
+using TimeKeeper.Domain.Enums;
+
 namespace TimeKeeper.Domain.Utilities.Mappers;
 
 /// <summary>
@@ -39,6 +41,9 @@ public static class WorkflowMapper
     {
         Id = e.Id,
         Name = e.Name,
+        Role = e.WorkflowStepRoleId is int roleId && Enum.IsDefined(typeof(WorkflowStepRole), roleId)
+            ? (WorkflowStepRole)roleId
+            : null,
         SortOrder = e.SortOrder,
         CreatedDate = e.CreatedDate,
         CreatedBy = e.CreatedBy,

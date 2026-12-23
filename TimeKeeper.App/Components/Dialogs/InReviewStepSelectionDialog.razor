@@ -1,0 +1,33 @@
+@using TimeKeeper.Domain.Models
+
+@inherits CbComponentBase
+
+<RadzenStack Gap="1rem">
+    <RadzenText>
+        Select one In Review step to use for all existing Activities currently in review.
+    </RadzenText>
+
+    <RadzenFormField Text="Destination step">
+        <RadzenDropDown TValue="int?"
+            @bind-Value="@this.SelectedStepId"
+            Data="@this.Steps"
+            TextProperty="@nameof(WorkflowStep.Name)"
+            ValueProperty="@nameof(WorkflowStep.Id)"
+            Name="ddlInReviewStep"
+            Placeholder="Select Step">
+        </RadzenDropDown>
+    </RadzenFormField>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenButton Text="Continue"
+            Name="btnContinue"
+            Click="@this.btnContinue_OnClick"
+            Disabled="@(!this.SelectedStepId.HasValue)">
+        </RadzenButton>
+        <RadzenButton Text="Cancel"
+            Name="btnCancel"
+            ButtonStyle="ButtonStyle.Light"
+            Click="@this.btnCancel_OnClick">
+        </RadzenButton>
+    </RadzenStack>
+</RadzenStack>

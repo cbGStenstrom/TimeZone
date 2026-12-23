@@ -66,6 +66,7 @@
     <Build Include="Tables\WorkItemTypes.sql" />
     <Build Include="Tables\ActivityCategoryKinds.sql" />
     <Build Include="Tables\ActivityCategories.sql" />
+    <Build Include="Tables\WorkflowStepRoles.sql" />
     <Build Include="Tables\Workflows.sql" />
     <Build Include="Tables\WorkflowSteps.sql" />
     <Build Include="Tables\WorkItemWorkflowStepHistory.sql" />
@@ -73,6 +74,7 @@
     <None Include="Scripts\018-WorkItemTypes.sql" />
     <None Include="Scripts\029-ActivityCategories.sql" />
     <None Include="Scripts\031-ActivityCategoryKinds.sql" />
+    <None Include="Scripts\032-WorkflowStepRoles.sql" />
     <Build Include="Tables\TimeEntries.sql" />
   </ItemGroup>
   <ItemGroup>

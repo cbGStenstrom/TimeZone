@@ -33,6 +33,17 @@
                 MaxLength="120"
                 Style="flex:1;">
             </RadzenTextBox>
+            <RadzenFormField Text="Role">
+                <RadzenDropDown TValue="WorkflowStepRole?"
+                    @bind-Value="@step.Role"
+                    Data="@this.RoleOptions"
+                    TextProperty="@nameof(WorkflowStepRoleOption.Name)"
+                    ValueProperty="@nameof(WorkflowStepRoleOption.Role)"
+                    Name="@($"ddlStepRole{position}")"
+                    AllowClear="true"
+                    Placeholder="Unassigned">
+                </RadzenDropDown>
+            </RadzenFormField>
             <RadzenButton Icon="arrow_upward"
                 Name="@($"btnStepUp{position}")"
                 Variant="Variant.Text"
