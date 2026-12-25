@@ -13,6 +13,7 @@ namespace TimeKeeper.Domain.Commands
             IRequestHandler<CreateTimeEntry, Models.TimeEntry?>,
             IRequestHandler<EndWorkOnWorkItem, Models.TimeEntry?>,
             IRequestHandler<StartWorkOnWorkItem, Models.TimeEntry>,
+            IRequestHandler<SwitchActiveWork, Models.TimeEntry>,
             IRequestHandler<UpdateTimeEntry, Models.TimeEntry>,
             IRequestHandler<DeleteTimeEntry, bool>
     {
@@ -180,6 +181,55 @@ namespace TimeKeeper.Domain.Commands
             return result;
         }
 
+        /// <summary>
+        ///  Stops the running entry and starts the new one in a single transaction. The stop only
+        ///  succeeds while the entry is still the one running, so a concurrent change fails the
+        ///  whole switch and leaves the running entry untouched.
+        /// </summary>
+        /// <param name="request">The entry to stop, the entry to start and the session laborer.</param>
+        /// <param name="cancellationToken">Cancellation for persistence.</param>
+        /// <returns>The persisted new entry.</returns>
+        /// <exception cref="SystemException">
+        ///  The entry to stop is no longer running, or another entry is running.</exception>
+        public async Task<Models.TimeEntry> Handle(SwitchActiveWork request, CancellationToken cancellationToken)
+        {
+            TimeEntry entity = request.Start.MapDomainToEntity();
+
+            entity.CreatedBy   = entity.UpdatedBy   = request.User.Username;
+            entity.CreatedDate = entity.UpdatedDate = DateTime.UtcNow;
+            entity.LaborerId   = request.User.Id;
+            entity.EndWork     = null;
+
+            var stepId = await WorkflowStepSupport.ResolveRequestedStep(this._dbCtx, entity.WorkItemId, request.Start.WorkflowStepId, cancellationToken);
+
+            await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
+
+            int stopId = request.Stop.Id;
+            DateTime now = DateTime.UtcNow;
+            string username = request.User.Username;
+            int stopped = await this._dbCtx.TimeEntries
+                .Where(e => e.Id == stopId && e.EndWork == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(e => e.EndWork, now)
+                                          .SetProperty(e => e.UpdatedDate, now)
+                                          .SetProperty(e => e.UpdatedBy, username), cancellationToken);
+
+            if (stopped == 0) throw new SystemException("The running time entry is no longer active, so the switch was not made.");
+
+            if (await this._dbCtx.TimeEntries.AnyAsync(e => e.EndWork == null && e.Id != stopId, cancellationToken))
+            {
+                throw new SystemException("Another time entry is already running, so the switch was not made.");
+            }
+
+            await this._dbCtx.TimeEntries.AddAsync(entity, cancellationToken);
+            await this._dbCtx.SaveChangesAsync(cancellationToken);
+            await this.ApplyStep(entity, stepId, request.User.Username, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            var result = entity.MapEntityToDomain();
+            result.WorkflowStepId = stepId;
+            return result;
+        }
+
         public async Task<Models.TimeEntry> Handle(UpdateTimeEntry request, CancellationToken cancellationToken)
         {
             Models.TimeEntry result = request.Model;
@@ -221,6 +271,11 @@ namespace TimeKeeper.Domain.Commands
     public record EndWorkOnWorkItem(Models.TimeEntry Model, string Username, bool SubmittedForReview = false, bool CloseWorkItem = false, bool PreserveWorkItemStatus = false) : IRequest<Models.TimeEntry?>;
 
     public record StartWorkOnWorkItem(Models.TimeEntry Model, Models.Laborer User) : IRequest<Models.TimeEntry>;
+
+    /// <summary>
+    ///  Atomically stops the running entry and starts a new one.
+    /// </summary>
+    public record SwitchActiveWork(Models.TimeEntry Stop, Models.TimeEntry Start, Models.Laborer User) : IRequest<Models.TimeEntry>;
 
     public record UpdateTimeEntry(Models.TimeEntry Model, Models.Laborer User) : IRequest<Models.TimeEntry>;
 }

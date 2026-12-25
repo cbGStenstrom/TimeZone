@@ -1,4 +1,4 @@
-using TimeKeeper.Domain.Enums;
+﻿using TimeKeeper.Domain.Enums;
 using TimeKeeper.Domain.Models;
 using Xunit;
 namespace TimeKeeper.Domain.Tests;
@@ -79,6 +79,35 @@ public class WorkflowTests
         Assert.Null(WorkflowRules.MapLegacyStatus([], true, false));
     }
 
+    [Theory]
+    [InlineData(WorkflowStepRole.InReview, true)]
+    [InlineData(WorkflowStepRole.InProgress, false)]
+    [InlineData(null, false)]
+    public void ResolveIsInReviewUsesTheStepRoleNotItsName(WorkflowStepRole? role, bool expected)
+    {
+        var step = new WorkflowStep { Name = "In Review", Role = role };
+        Assert.Equal(expected, WorkflowRules.ResolveIsInReview(step, !expected));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResolveIsInReviewKeepsCurrentValueWithoutStep(bool current)
+    {
+        Assert.Equal(current, WorkflowRules.ResolveIsInReview(null, current));
+    }
+
+    [Fact]
+    public void FindStepsByRoleReturnsEveryStepWithTheRole()
+    {
+        var steps = Steps("A", "B", "C");
+        steps[0].Role = WorkflowStepRole.InProgress;
+        steps[2].Role = WorkflowStepRole.InProgress;
+
+        Assert.Equal([100, 102], WorkflowRules.FindStepsByRole(steps, WorkflowStepRole.InProgress).Select(s => s.Id));
+        Assert.Empty(WorkflowRules.FindStepsByRole(steps, WorkflowStepRole.Done));
+        Assert.Empty(WorkflowRules.FindStepsByRole(null, WorkflowStepRole.Done));
+    }
     [Fact]
     public void MapLegacyStatusPrefersInReviewRoleBeforeTheLegacyNameFallback()
     {

@@ -1,4 +1,4 @@
-@attribute [Route(PageUrls.MyDayPage)]
+﻿@attribute [Route(PageUrls.MyDayPage)]
 @using TimeKeeper.App.Components.MyDay
 @inherits CbPageBase
 @layout AppLayout
@@ -31,6 +31,8 @@
 
                 <ContinueWorkingComponent 
                     Activities="@RecentActivities"
+                    ActiveTimeEntry="@this.ActiveTimeEntry"
+                    OnActivityChanged="@this.Activity_OnChanged"
                     Width="60%"
                     OnResumeWorkClicked="ResumeWork_Click">
                 </ContinueWorkingComponent>
@@ -38,6 +40,8 @@
 
                 <YesterdayAccomplishmentsCardComponent 
                     Activities="@this.YesterdayActivities"
+                    ActiveTimeEntry="@this.ActiveTimeEntry"
+                    OnActivityChanged="@this.Activity_OnChanged"
                     Workday="@this.YesterdayWorkday"
                     Width="50%"
                     OnResumeWorkClicked="@this.ResumeWork_Click">
@@ -46,6 +50,8 @@
             </RadzenStack>
             <ActivitiesInReviewComponent
                 Activities="@ReviewActivities"
+                ActiveTimeEntry="@this.ActiveTimeEntry"
+                OnActivityChanged="@this.Activity_OnChanged"
                 OnResumeWorkClicked="ResumeWork_Click"
                 OnViewHistoryClicked="ViewHistory_Click" />
         </RadzenStack>

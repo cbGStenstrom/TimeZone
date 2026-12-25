@@ -1,9 +1,10 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using System.Reflection;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
+using Radzen.Blazor;
 using TimeKeeper.App.Api.Services;
 using TimeKeeper.App.Components.Dialogs;
 using TimeKeeper.App.Components.MyDay;
@@ -30,7 +31,7 @@ public class MyDayYesterdayIntegrationTests
         {
             var day = YesterdayAccomplishmentsSummaryBuilder.GetPreviousWorkday(DateTime.Today);
             var user = new Laborer { Id = 7 };
-            var item = new WorkItem { Id = 42, ActivityNumber = "42", Project = new() { Key = "APP" } };
+            var item = new WorkItem { Id = 42, ActivityNumber = "42", Project = new() { Key = "APP" }, Type = new() { CategoryKindId = 1 }, WorkflowStep = new() { Role = TimeKeeper.Domain.Enums.WorkflowStepRole.InProgress } };
             Entity[] entities =
             [
                 new() { Id = 1, LaborerId = 7, WorkItemId = 42, StartWork = day.AddHours(9).ConvertLocalToUtc(), CreatedDate = day.AddYears(-1) },
@@ -63,8 +64,11 @@ public class MyDayYesterdayIntegrationTests
             context.Services.AddScoped<DialogService>();
             context.Services.AddScoped<ContextMenuService>();
             context.Services.AddScoped<NotificationService>();
+        ActivityMenuTestServices.Register(context.Services);
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
             context.Services.AddSingleton<IWorkLauncherService>(launcher);
 
+            var contextMenu = context.Render<RadzenContextMenu>();
             var layout = context.Render<RefreshLayout>();
             var page = context.Render<CascadingValue<AppLayout>>(parameters => parameters
                 .Add(component => component.Name, "Layout")
@@ -84,7 +88,8 @@ public class MyDayYesterdayIntegrationTests
             var summary = Assert.Single(region.Instance.Activities);
             Assert.Equal(42, summary.WorkItemId);
             Assert.Single(summary.Entries);
-            region.Find("button").Click();
+            region.OpenPopup();
+            contextMenu.ClickPopupItem("Resume Work");
             Assert.Same(item, launcher.Item);
             Assert.Same(user, launcher.User);
             Assert.Same(page.FindComponent<TimeEntryEditorDialog>().Instance, launcher.Editor);
@@ -135,5 +140,7 @@ public class MyDayYesterdayIntegrationTests
             this.Saved = callback;
             return Task.CompletedTask;
         }
+        public void SetPendingStep(int workItemId, int stepId) { }
+        public void ClearPendingStep() { }
     }
 }

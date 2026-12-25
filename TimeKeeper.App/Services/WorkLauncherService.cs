@@ -19,6 +19,11 @@ public class WorkLauncherService : IWorkLauncherService
     
     #endregion fields
 
+    /// <summary>
+    ///  The activity and workflow step preset for the next start, if any.
+    /// </summary>
+    private (int WorkItemId, int StepId)? _pendingStep;
+
     #region ctor
 
     public WorkLauncherService(ITimeEntryService timeEntryService)
@@ -54,6 +59,7 @@ public class WorkLauncherService : IWorkLauncherService
         //  existing time entry.
         if (activeEntry.WorkItemId == workItem.Id)
         {
+            if (_pendingStep is { } same && same.WorkItemId == workItem.Id) activeEntry.WorkflowStepId = same.StepId;
             await dialog.Open(activeEntry, $"Edit Work - {workItem.DisplayIdentifier}", callback, TimeEntrySaveActions.ContinueLater);
             return;
         }
@@ -74,11 +80,16 @@ public class WorkLauncherService : IWorkLauncherService
 
         if (stopCurrent != true) return;
 
-        activeEntry.EndWork = DateTime.Now;
-
-        await _timeEntryService.UpdateTimeEntry(activeEntry, user);
-        await OpenStartDialog(workItem, dialog, user, callback);    
+        // The current entry keeps running while the user edits the Start Work dialog. It is stopped
+        // together with the creation of the new entry, in one transaction, only when the user saves.
+        await OpenStartDialog(workItem, dialog, user, callback, activeEntry);
     }
+
+    /// <inheritdoc/>
+    public void SetPendingStep(int workItemId, int stepId) => _pendingStep = (workItemId, stepId);
+
+    /// <inheritdoc/>
+    public void ClearPendingStep() => _pendingStep = null;
 
     #endregion IWorkLauncherService Members
 
@@ -96,18 +107,21 @@ public class WorkLauncherService : IWorkLauncherService
     ///  The laborer starting work.</param>
     /// <param name="callback">
     ///  The callback invoked with the saved time entry.</param>
+    /// <param name="replaces">
+    ///  The running entry to stop atomically when the new entry is saved, or null.</param>
     /// <returns>
     ///  A task that represents the asynchronous dialog operation.</returns>
-    private async Task OpenStartDialog(WorkItem workItem, TimeEntryEditorDialog dialog, Laborer user, EventCallback<TimeEntry> callback)
+    private async Task OpenStartDialog(WorkItem workItem, TimeEntryEditorDialog dialog, Laborer user, EventCallback<TimeEntry> callback, TimeEntry? replaces = null)
     {
         TimeEntry model = new() {
             LaborerId = user.Id,
             WorkItemId = workItem.Id,
             WorkItem = workItem,
-            StartWork = DateTime.Now
+            StartWork = DateTime.Now,
+            WorkflowStepId = _pendingStep is { } pending && pending.WorkItemId == workItem.Id ? pending.StepId : null
         };
 
-        await dialog.Open(model, $"Start Work - {workItem.DisplayIdentifier}", callback, TimeEntrySaveActions.StartWork);
+        await dialog.Open(model, $"Start Work - {workItem.DisplayIdentifier}", callback, TimeEntrySaveActions.StartWork, replaces);
     }
 
     #endregion private methods

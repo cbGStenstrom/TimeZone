@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Radzen;
 using TimeKeeper.App.Models;
 
 namespace TimeKeeper.App.Components;
@@ -42,20 +44,50 @@ public partial class PopupMenuComponent : ComponentBase
 
     #endregion properties
 
+    #region injected services
+
+    /// <summary>
+    ///  Gets or sets the service that renders the menu at the application root, outside any
+    ///  scrolling container such as a grid.
+    /// </summary>
+    [Inject]
+    private ContextMenuService ContextMenuSvc { get; set; } = default!;
+
+    #endregion injected services
+
     #region event handlers
 
     /// <summary>
-    ///  Forwards the selected item to the consumer.
+    ///  Opens the menu next to the ellipsis button.
     /// </summary>
-    /// <param name="item">
-    ///  The selected item.</param>
-    /// <returns>
-    ///  A task that represents the asynchronous operation.</returns>
-    private async Task Item_OnClick(PopupMenuItem item)
+    /// <param name="args">
+    ///  The click arguments that locate the menu.</param>
+    private void btnMenu_OnClick(MouseEventArgs args)
     {
-        if (this.OnItemClick.HasDelegate)
+        var contextItems = this.VisibleItems.Select(item => new ContextMenuItem
         {
-            await this.OnItemClick.InvokeAsync(item);
+            Text = item.Text,
+            Value = item.Key,
+            Icon = item.Icon,
+            Disabled = !item.IsEnabled
+        });
+
+        this.ContextMenuSvc.Open(args, contextItems, menuArgs => this.Item_OnClick(menuArgs.Value as string));
+    }
+
+    /// <summary>
+    ///  Closes the menu and forwards the selected item to the consumer.
+    /// </summary>
+    /// <param name="key">
+    ///  The key of the selected item.</param>
+    private void Item_OnClick(string? key)
+    {
+        this.ContextMenuSvc.Close();
+
+        var item = this.VisibleItems.FirstOrDefault(i => i.Key == key);
+        if (item != null && this.OnItemClick.HasDelegate)
+        {
+            _ = this.InvokeAsync(() => this.OnItemClick.InvokeAsync(item));
         }
     }
 

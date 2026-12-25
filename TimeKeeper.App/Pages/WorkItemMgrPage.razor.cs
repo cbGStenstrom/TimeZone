@@ -239,6 +239,15 @@ public partial class WorkItemMgrPage : CbPageBase
     }
 
     /// <summary>
+    ///  Reloads the data source and the layout after an activity action changed data.
+    /// </summary>
+    /// <returns>
+    ///  A task that represents the asynchronous operation.</returns>
+    async Task Activity_OnChanged()
+    {
+        await this.TimeEntry_OnCreated(null!);
+    }
+    /// <summary>
     ///  Handles creation of a time entry by reinitializing the data source and requesting a UI 
     ///  refresh.
     /// </summary>

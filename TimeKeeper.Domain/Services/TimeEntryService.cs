@@ -200,6 +200,22 @@ namespace TimeKeeper.Domain.Services
         }
 
         /// <summary>
+        ///  Atomically stops the running time entry and starts a new one.
+        /// </summary>
+        /// <param name="stop">The running entry to stop.</param>
+        /// <param name="start">The new entry to start.</param>
+        /// <param name="user">The laborer switching work.</param>
+        /// <returns>The persisted new entry.</returns>
+        public async Task<Models.TimeEntry> SwitchActiveWork(Models.TimeEntry stop, Models.TimeEntry start, Models.Laborer user)
+        {
+            Models.TimeEntry result = (this._mediator != null) ?
+                                      await this._mediator.Send(new SwitchActiveWork(stop, start, user)) :
+                                      new Models.TimeEntry();
+
+            return result;
+        }
+
+        /// <summary>
         /// Saves updates to an existing TimeEntry to the underlying datastore
         /// </summary>
         /// <param name="model"></param>

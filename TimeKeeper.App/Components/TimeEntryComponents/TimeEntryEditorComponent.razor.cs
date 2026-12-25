@@ -35,6 +35,13 @@ public partial class TimeEntryEditorComponent : CbComponentBase
     public EventCallback<TimeEntry> OnSaveClicked { get; set; }
 
     /// <summary>
+    ///  Gets or sets the running entry that saving a new entry replaces. When set, the running
+    ///  entry is stopped and the new entry created in one transaction on save.
+    /// </summary>
+    [Parameter]
+    public TimeEntry? ReplacesTimeEntry { get; set; }
+
+    /// <summary>
     ///  Gets or sets whether selection is locked during the parent workflow's persistence.
     /// </summary>
     [Parameter]
@@ -102,7 +109,9 @@ public partial class TimeEntryEditorComponent : CbComponentBase
         // new time entry.
         //
         bool result          = false;
-        TimeEntry? timeEntry = await base.TimeEntrySvc.CreateNewTimeEntry(loadedTimeEntry, user);
+        TimeEntry? timeEntry = this.ReplacesTimeEntry != null ?
+            await base.TimeEntrySvc.SwitchActiveWork(this.ReplacesTimeEntry, loadedTimeEntry, user) :
+            await base.TimeEntrySvc.CreateNewTimeEntry(loadedTimeEntry, user);
 
         // If the time entry was successfully created, update the LoadedTimeEntry with the new time entry
         // that was returned from the service. This will update the UI with any new information such as the

@@ -1,0 +1,33 @@
+@inherits CbComponentBase
+
+<RadzenStack Orientation="@Orientation.Vertical"
+             Gap="1rem">
+
+    <div>@this.Prompt</div>
+
+    <RadzenDropDown Data="@this.Steps"
+        TextProperty="@nameof(WorkflowStep.Name)"
+        ValueProperty="@nameof(WorkflowStep.Id)"
+        @bind-Value="@this.SelectedStepId"
+        class="tz-step-choice">
+    </RadzenDropDown>
+
+    <RadzenStack
+        Orientation="@Orientation.Horizontal"
+        JustifyContent="@JustifyContent.End"
+        Gap="1rem">
+
+        <RadzenButton
+            Text="OK"
+            ButtonType="@ButtonType.Button"
+            Disabled="@(this.SelectedStepId == null)"
+            Click="@this.Confirm_OnClick">
+        </RadzenButton>
+
+        <RadzenButton Text="Cancel"
+            ButtonType="@ButtonType.Button"
+            Variant="@Variant.Outlined"
+            Click="@this.Cancel_OnClick">
+        </RadzenButton>
+    </RadzenStack>
+</RadzenStack>

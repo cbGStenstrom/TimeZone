@@ -1,8 +1,9 @@
-using Microsoft.Data.SqlClient;
+﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using TimeKeeper.DataAccess.Entities;
 using TimeKeeper.Domain.Commands;
+using Role = TimeKeeper.Domain.Enums.WorkflowStepRole;
 using TimeKeeper.Domain.Services;
 using Xunit;
 using Model = TimeKeeper.Domain.Models;
@@ -144,6 +145,240 @@ public class TimeEntryWorkflowStepSqlTests
         Assert.Equal(2, await db.Scalar<int>($"SELECT COUNT(*) FROM dbo.WorkItemWorkflowStepHistory WHERE TimeEntryId={started.Id}"));
     }
 
+    [SqlServerFact]
+    public async Task SetReviewStateMovesByRoleWithHistory()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new WorkItemCommandHandler(ctx);
+
+        Assert.True(await handler.Handle(new SetWorkItemReviewState(seed.TypedActivity, true, "tester"), default));
+        Assert.Equal(seed.Steps[4], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+        Assert.True(await handler.Handle(new SetWorkItemReviewState(seed.TypedActivity, false, "tester"), default));
+        Assert.Equal(seed.Steps[3], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+        Assert.Equal(0, await db.Scalar<int>($"SELECT CAST(IsInReview AS int) FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+        Assert.Equal(2, await db.Scalar<int>($"SELECT COUNT(*) FROM dbo.WorkItemWorkflowStepHistory WHERE WorkItemId={seed.TypedActivity}"));
+    }
+
+    [SqlServerFact]
+    public async Task SetReviewStateWithoutWorkflowOnlyChangesIsInReview()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new WorkItemCommandHandler(ctx);
+
+        Assert.True(await handler.Handle(new SetWorkItemReviewState(seed.PlainActivity, true, "tester"), default));
+
+        Assert.Equal(1, await db.Scalar<int>($"SELECT CAST(IsInReview AS int) FROM dbo.WorkItems WHERE ID={seed.PlainActivity}"));
+        Assert.Null(await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.PlainActivity}"));
+    }
+
+    [SqlServerFact]
+    public async Task SetReviewStateRequiresAValidDestinationWhenSeveralStepsHaveTheRole()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        await db.Execute($"UPDATE dbo.WorkflowSteps SET WorkflowStepRoleId={(int)Role.InProgress} WHERE Id={seed.Steps[1]}");
+        var handler = new WorkItemCommandHandler(ctx);
+
+        Assert.Equal(2, (await handler.Handle(new GetWorkItemRoleSteps(seed.TypedActivity, Role.InProgress), default)).Count);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new SetWorkItemReviewState(seed.TypedActivity, false, "tester"), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new SetWorkItemReviewState(seed.TypedActivity, false, "tester", seed.Steps[2]), default));
+        Assert.True(await handler.Handle(new SetWorkItemReviewState(seed.TypedActivity, false, "tester", seed.Steps[1]), default));
+        Assert.Equal(seed.Steps[1], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+    }
+
+    [SqlServerFact]
+    public async Task TimeEntryStepChangesKeepIsInReviewConsistentWithTheStepRole()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        string flag = $"SELECT CAST(IsInReview AS int) FROM dbo.WorkItems WHERE ID={seed.TypedActivity}";
+
+        // Create into an InReview step sets the flag; Update to a non-review step clears it.
+        var saved = (await handler.Handle(new CreateTimeEntry(Entry(seed.TypedActivity, seed.Steps[4]), seed.User), default))!;
+        Assert.Equal(1, await db.Scalar<int>(flag));
+
+        saved.WorkflowStepId = seed.Steps[3];
+        await handler.Handle(new UpdateTimeEntry(saved, seed.User), default);
+        Assert.Equal(0, await db.Scalar<int>(flag));
+
+        // Start and End work follow the same rule.
+        var started = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.TypedActivity, WorkflowStepId = seed.Steps[4] }, seed.User), default);
+        Assert.Equal(1, await db.Scalar<int>(flag));
+        started.WorkflowStepId = seed.Steps[2];
+        await handler.Handle(new EndWorkOnWorkItem(started, seed.User.Username), default);
+        Assert.Equal(0, await db.Scalar<int>(flag));
+    }
+
+    [SqlServerFact]
+    public async Task TimeEntryWithoutAWorkflowKeepsTheLegacyReviewFlag()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        await db.Execute($"UPDATE dbo.WorkItems SET IsInReview=1 WHERE ID={seed.PlainActivity}");
+
+        await handler.Handle(new CreateTimeEntry(Entry(seed.PlainActivity, null), seed.User), default);
+
+        Assert.Equal(1, await db.Scalar<int>($"SELECT CAST(IsInReview AS int) FROM dbo.WorkItems WHERE ID={seed.PlainActivity}"));
+    }
+
+    [SqlServerFact]
+    public async Task EndWorkSubmittedForReviewMovesStepAndFlagTogetherOrNotAtAll()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        var started = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.TypedActivity, WorkflowStepId = seed.Steps[3] }, seed.User), default);
+
+        // An invalid destination leaves the entry running and the activity unchanged.
+        await Assert.ThrowsAnyAsync<Exception>(() => handler.Handle(new EndWorkOnWorkItem(
+            new Model.TimeEntry { Id = started.Id, Accomplishment = "PR", WorkflowStepId = 987654 }, seed.User.Username, SubmittedForReview: true, PreserveWorkItemStatus: true), default));
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={started.Id}"));
+        Assert.Equal(seed.Steps[3], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+
+        await handler.Handle(new EndWorkOnWorkItem(
+            new Model.TimeEntry { Id = started.Id, Accomplishment = "PR", WorkflowStepId = seed.Steps[4] }, seed.User.Username, SubmittedForReview: true, PreserveWorkItemStatus: true), default);
+
+        Assert.NotNull(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={started.Id}"));
+        Assert.Equal(seed.Steps[4], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+        Assert.Equal(1, await db.Scalar<int>($"SELECT CAST(IsInReview AS int) FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+    }
+
+    [SqlServerFact]
+    public async Task SubmitPrKeepOpenUpdateSavesAccomplishmentAndMovesStepWhileTheEntryKeepsRunning()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        var started = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.TypedActivity, WorkflowStepId = seed.Steps[3] }, seed.User), default);
+
+        // The same draft the Submit PR menu builds when the user keeps the entry open.
+        await handler.Handle(new UpdateTimeEntry(new Model.TimeEntry
+        {
+            Id = started.Id,
+            LaborerId = started.LaborerId,
+            WorkItemId = started.WorkItemId,
+            StartWork = started.StartWork,
+            EndWork = null,
+            Accomplishment = "PR opened",
+            WorkflowStepId = seed.Steps[4]
+        }, seed.User), default);
+
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={started.Id}"));
+        Assert.Equal("PR opened", await db.Scalar<string>($"SELECT Accomplishment FROM dbo.TimeEntries WHERE ID={started.Id}"));
+        Assert.Equal(seed.Steps[4], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+        Assert.Equal(1, await db.Scalar<int>($"SELECT CAST(IsInReview AS int) FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+    }
+
+    [SqlServerFact]
+    public async Task SwitchActiveWorkStopsTheRunningEntryAndStartsTheNewOneTogether()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        var running = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.PlainActivity }, seed.User), default);
+
+        var started = await handler.Handle(new SwitchActiveWork(running,
+            new Model.TimeEntry { WorkItemId = seed.TypedActivity, StartWork = DateTime.UtcNow, WorkflowStepId = seed.Steps[3] }, seed.User), default);
+
+        Assert.NotNull(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={running.Id}"));
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={started.Id}"));
+        Assert.Equal(seed.Steps[3], await db.Scalar<int?>($"SELECT WorkflowStepId FROM dbo.WorkItems WHERE ID={seed.TypedActivity}"));
+        Assert.Equal(1, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.TimeEntries WHERE EndWork IS NULL"));
+    }
+
+    [SqlServerFact]
+    public async Task FailedSwitchLeavesTheRunningEntryActive()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        var running = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.PlainActivity }, seed.User), default);
+
+        // An invalid destination step is rejected before anything is written.
+        await Assert.ThrowsAnyAsync<Exception>(() => handler.Handle(new SwitchActiveWork(running,
+            new Model.TimeEntry { WorkItemId = seed.TypedActivity, StartWork = DateTime.UtcNow, WorkflowStepId = 987654 }, seed.User), default));
+
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={running.Id}"));
+        Assert.Equal(1, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.TimeEntries"));
+
+        // A failure while saving the new entry rolls the stop back too.
+        await using var failing = db.Context(new SaveCounter { FailOnCall = 1 });
+        var failingHandler = new TimeEntryCommandHandler(failing, new TimeEntryServiceOptions(null!));
+        await Assert.ThrowsAnyAsync<Exception>(() => failingHandler.Handle(new SwitchActiveWork(running,
+            new Model.TimeEntry { WorkItemId = seed.TypedActivity, StartWork = DateTime.UtcNow }, seed.User), default));
+
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={running.Id}"));
+        Assert.Equal(1, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.TimeEntries"));
+    }
+
+    [SqlServerFact]
+    public async Task CompetingSwitchIsRejectedWhenTheRunningEntryWasAlreadyStoppedOrAnotherIsRunning()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var handler = new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!));
+        var running = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.PlainActivity }, seed.User), default);
+        var next = new Model.TimeEntry { WorkItemId = seed.TypedActivity, StartWork = DateTime.UtcNow };
+
+        // Another session already stopped the entry.
+        await handler.Handle(new EndWorkOnWorkItem(new Model.TimeEntry { Id = running.Id }, seed.User.Username), default);
+        await Assert.ThrowsAsync<SystemException>(() => handler.Handle(new SwitchActiveWork(running, next, seed.User), default));
+        Assert.Equal(1, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.TimeEntries"));
+
+        // Another session started something else, so the entry being replaced is stale.
+        var other = await handler.Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.PlainActivity }, seed.User), default);
+        await db.Execute($"UPDATE dbo.TimeEntries SET EndWork=NULL WHERE ID={running.Id}");
+        await Assert.ThrowsAsync<SystemException>(() => handler.Handle(new SwitchActiveWork(running, next, seed.User), default));
+
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={running.Id}"));
+        Assert.Null(await db.Scalar<DateTime?>($"SELECT EndWork FROM dbo.TimeEntries WHERE ID={other.Id}"));
+        Assert.Equal(2, await db.Scalar<int>("SELECT COUNT(*) FROM dbo.TimeEntries"));
+    }
+
+    [SqlServerFact]
+    public async Task LoadedActivitiesCarryCategoryKindAndStepRoleSoTheMenuShowsItsItems()
+    {
+        await using var db = await IsolatedDatabase.Create();
+        await using var ctx = db.Context();
+        var seed = await SeedData(db, ctx);
+        var kindTable = ctx.Model.FindEntityType(typeof(ActivityCategoryKind))!.GetTableName();
+        var categoryTable = ctx.Model.FindEntityType(typeof(ActivityCategory))!.GetTableName();
+        await db.Execute($"IF NOT EXISTS (SELECT 1 FROM dbo.{kindTable} WHERE Id=1) INSERT dbo.{kindTable}(Id,Name) VALUES(1,'Code')");
+        await db.Execute($"INSERT dbo.{categoryTable}(Name,CategoryKindId,CreatedDate,CreatedBy,UpdatedDate,UpdatedBy) VALUES('Engineering',1,GETUTCDATE(),'t',GETUTCDATE(),'t')");
+        var categoryId = await db.Scalar<int>($"SELECT Id FROM dbo.{categoryTable} WHERE Name='Engineering'");
+        await db.Execute($"UPDATE dbo.WorkItemTypes SET CategoryId={categoryId} WHERE Name='Typed'");
+        await db.Execute($"UPDATE dbo.WorkItems SET WorkflowStepId={seed.Steps[3]} WHERE ID={seed.TypedActivity}");
+        await using var queryCtx = db.Context();
+
+        var items = await new TimeKeeper.Domain.Queries.WorkItemQueryHandler(queryCtx).Handle(
+            new TimeKeeper.Domain.Queries.GetFilteredWorkItems([w => w.Id == seed.TypedActivity]), default);
+
+        var item = Assert.Single(items);
+        var menu = new ActivityMenuService(new ActivityCapabilityPolicy())
+            .GetVisibleItems(new TimeKeeper.Domain.Models.ActivityContext(item, false));
+        Assert.Equal(["ResumeWork", "SubmitPr", "ViewNotes"], menu.Select(m => m.Key).ToArray());
+
+        await new TimeEntryCommandHandler(ctx, new TimeEntryServiceOptions(null!)).Handle(new StartWorkOnWorkItem(new Model.TimeEntry { WorkItemId = seed.TypedActivity }, seed.User), default);
+        var loaded = await new TimeKeeper.Domain.Queries.TimeEntryQueryHandler(db.Context()).Handle(
+            new TimeKeeper.Domain.Queries.GetActiveTimeEntry(), default);
+        Assert.Equal(1, loaded!.WorkItem!.Type!.CategoryKindId);
+        Assert.Equal(Role.InProgress, loaded.WorkItem.WorkflowStep!.Role);
+    }
+
     private static Model.TimeEntry Entry(int workItemId, int? stepId) => new()
     {
         WorkItemId = workItemId,
@@ -164,7 +399,11 @@ public class TimeEntryWorkflowStepSqlTests
         var workflow = new Model.Workflow
         {
             Name = "Delivery",
-            Steps = new[] { "New", "Active", "Done" }.Select(s => new Model.WorkflowStep { Name = s }).ToList()
+            Steps = new[] { "New", "Active", "Done", "Working", "Reviewing" }.Select(s => new Model.WorkflowStep
+            {
+                Name = s,
+                Role = s == "Working" ? Role.InProgress : s == "Reviewing" ? Role.InReview : null
+            }).ToList()
         };
         await new WorkflowCommandHandler(ctx).Handle(new SaveWorkflow(workflow, new Model.Laborer { Username = "step-tests" }), default);
         await db.Execute($"INSERT dbo.WorkItemTypes(Name,IsEnabled,WorkflowId) VALUES('Typed',1,{workflow.Id}); INSERT dbo.WorkItemTypes(Name,IsEnabled) VALUES('Plain',1); INSERT dbo.Projects(LongName,ShortName) VALUES('P','P')");

@@ -1,4 +1,4 @@
-using TimeKeeper.Domain.Enums;
+﻿using TimeKeeper.Domain.Enums;
 
 namespace TimeKeeper.Domain.Models;
 
@@ -8,6 +8,49 @@ namespace TimeKeeper.Domain.Models;
 public static class WorkflowRules
 {
     #region public
+
+    /// <summary>
+    ///  Finds the steps that have the given role.
+    /// </summary>
+    /// <param name="steps">
+    ///  The workflow steps, or <see langword="null"/> when there is no workflow.</param>
+    /// <param name="role">
+    ///  The role to find.</param>
+    /// <returns>
+    ///  The steps with the role; empty when none have it.</returns>
+    public static IReadOnlyList<WorkflowStep> FindStepsByRole(IEnumerable<WorkflowStep>? steps, WorkflowStepRole role)
+    {
+        return steps?.Where(s => s.Role == role).ToList() ?? [];
+    }
+
+    /// <summary>
+    ///  Determines whether a step has the InReview role.
+    /// </summary>
+    /// <param name="step">
+    ///  The step to test, or <see langword="null"/>.</param>
+    /// <returns>
+    ///  <see langword="true"/> when the step has the InReview role.</returns>
+    public static bool IsReviewStep(WorkflowStep? step)
+    {
+        return step?.Role == WorkflowStepRole.InReview;
+    }
+
+    /// <summary>
+    ///  Resolves the <c>IsInReview</c> flag an activity must have after being placed on a step.
+    /// </summary>
+    /// <remarks>
+    ///  With a step the role is authoritative: InReview gives <see langword="true"/>, anything else
+    ///  gives <see langword="false"/>. Without a step the current value is kept.</remarks>
+    /// <param name="step">
+    ///  The step the activity is placed on, or <see langword="null"/>.</param>
+    /// <param name="currentIsInReview">
+    ///  The current flag value.</param>
+    /// <returns>
+    ///  The flag value to save.</returns>
+    public static bool ResolveIsInReview(WorkflowStep? step, bool currentIsInReview)
+    {
+        return step == null ? currentIsInReview : IsReviewStep(step);
+    }
 
     /// <summary>
     ///  Chooses the step an existing activity is automatically placed in.

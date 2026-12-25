@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Radzen;
 using System.Linq.Expressions;
 using TimeKeeper.App.Api.Enums;
@@ -173,6 +173,16 @@ public partial class MyDayPage : CbPageBase
             DialogSvc!,
             EventCallback.Factory.Create<TimeEntry>(this, TimeEntry_OnSaved)
         );
+    }
+
+    /// <summary>
+    ///  Refreshes the page after an activity action changed data.
+    /// </summary>
+    /// <returns>
+    ///  A task that represents the asynchronous operation.</returns>
+    async Task Activity_OnChanged()
+    {
+        await this.TimeEntry_OnSaved(null!);
     }
 
     /// <summary>

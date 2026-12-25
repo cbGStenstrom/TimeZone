@@ -65,11 +65,14 @@ public partial class TimeEntryEditorDialog : CbComponentBase
     ///  A callback that is invoked when the user saves the time entry. The callback receives 
     ///  the saved time entry as its argument.
     /// </param>
+    /// <param name="replacesTimeEntry">
+    ///  The running entry to stop atomically when a new entry is saved, or null.
+    /// </param>
     /// <returns>
     ///  A task that represents the asynchronous operation of opening the dialog.
     /// </returns>
     public async Task Open(TimeEntry? timeEntryModel, string title, EventCallback<TimeEntry> onSaveCallback, 
-        TimeEntrySaveActions saveAction = TimeEntrySaveActions.Update)
+        TimeEntrySaveActions saveAction = TimeEntrySaveActions.Update, TimeEntry? replacesTimeEntry = null)
     {
         if (timeEntryModel == null) return;
 
@@ -82,6 +85,7 @@ public partial class TimeEntryEditorDialog : CbComponentBase
             parameters.Add("OnSaveClicked", onSaveCallback);
             //parameters.btnAdd_OnClick("SaveAction", saveAction);
             parameters.Add("ShowDialogButtons", true);
+            if (replacesTimeEntry != null) parameters.Add("ReplacesTimeEntry", replacesTimeEntry);
 
         await this.DialogSvc.OpenAsync<TimeEntryEditorComponent>(title,
             parameters,

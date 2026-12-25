@@ -1,8 +1,8 @@
-@using TimeKeeper.App.Models
+﻿@using TimeKeeper.App.Models
 
 @if (!this.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Accomplishment)))
 {
-    <div>No accomplishments recorded for this work item.</div>
+    <div>No accomplishments for this Activity have been recorded yet</div>
 }
 
 <div>

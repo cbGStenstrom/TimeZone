@@ -126,6 +126,30 @@ public class WorkItemService : IWorkItemService
     }
 
     /// <summary>
+    /// Puts an activity into or out of review and moves its workflow step to match by role.
+    /// </summary>
+    /// <param name="workItemId"></param>
+    /// <param name="inReview"></param>
+    /// <param name="username"></param>
+    /// <param name="destinationStepId">The chosen step when several steps have the target role.</param>
+    /// <returns></returns>
+    public async Task<bool> SetWorkItemReviewState(int workItemId, bool inReview, string username, int? destinationStepId = null)
+    {
+        bool result = (this._mediator != null) && await this._mediator.Send(new SetWorkItemReviewState(workItemId, inReview, username, destinationStepId));
+        return result;
+    }
+
+    /// <summary>
+    /// Gets the steps of the activity's workflow that have a role.
+    /// </summary>
+    /// <param name="workItemId"></param>
+    /// <param name="role"></param>
+    /// <returns></returns>
+    public async Task<List<Models.WorkflowStep>> GetWorkflowStepsByRole(int workItemId, Enums.WorkflowStepRole role)
+    {
+        return this._mediator == null ? [] : await this._mediator.Send(new GetWorkItemRoleSteps(workItemId, role));
+    }
+    /// <summary>
     /// Updates the IsOpen flag associated with the <paramref name="workitemId"/> argument.
     /// </summary>
     /// <param name="workitemId"></param>
