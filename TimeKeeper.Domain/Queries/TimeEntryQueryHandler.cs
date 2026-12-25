@@ -54,7 +54,7 @@ public class TimeEntryQueryHandler(TimeKeeperDbContext dbCtx) :
     /// <returns></returns>
     public async Task<IEnumerable<Models.TimeEntry>> Handle(GetFilteredTimeEntries request, CancellationToken cancellationToken = default)
     {
-        var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type)
+        var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type).ThenInclude(t => t!.Category)
                                            .Include(entry => entry.WorkItem)
                                            .ThenInclude(workitem => workitem.Project)
                                            .Include(entry => entry.WorkItem).ThenInclude(workitem => workitem.WorkflowStep) as IQueryable<DataAccess.Entities.TimeEntry>;
@@ -97,7 +97,7 @@ public class TimeEntryQueryHandler(TimeKeeperDbContext dbCtx) :
     /// </returns>
     public async Task<Models.TimeEntry> Handle(GetTimeEntryById request, CancellationToken cancellationToken = default)
     {
-        var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type)
+        var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type).ThenInclude(t => t!.Category)
                                            .Include(entry => entry.WorkItem)
                                            .ThenInclude(workitem => workitem.Project)
                                            .Include(entry => entry.WorkItem).ThenInclude(workitem => workitem.WorkflowStep) 
@@ -126,7 +126,7 @@ public class TimeEntryQueryHandler(TimeKeeperDbContext dbCtx) :
     /// </returns>
     public async Task<Models.TimeEntry?> Handle(GetActiveTimeEntry request, CancellationToken cancellationToken = default)
     {
-        var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type)
+        var query = this._dbCtx.TimeEntries.Include(entry => entry.WorkItem).ThenInclude(w => w.Type).ThenInclude(t => t!.Category)
                                            .Include(entry => entry.WorkItem)
                                            .ThenInclude(workitem => workitem.Project)
                                            .Include(entry => entry.WorkItem).ThenInclude(workitem => workitem.WorkflowStep)

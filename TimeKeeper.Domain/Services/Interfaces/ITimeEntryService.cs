@@ -45,6 +45,12 @@ namespace TimeKeeper.Domain.Services.Interfaces
 
         Task<Models.TimeEntry> StartWorkOnWorkItem(Models.TimeEntry model, Models.Laborer User);
 
+        /// <summary>
+        ///  Atomically stops the running entry and starts a new one; fails without changes when the
+        ///  running entry is no longer active or another entry is running.
+        /// </summary>
+        Task<Models.TimeEntry> SwitchActiveWork(Models.TimeEntry stop, Models.TimeEntry start, Models.Laborer user);
+
         Task<Models.TimeEntry> UpdateTimeEntry(Models.TimeEntry model, Models.Laborer User);
 
     }

@@ -15,7 +15,9 @@ namespace TimeKeeper.Domain.Commands
                 IRequestHandler<AddWorkItem, Models.WorkItem>,
                 IRequestHandler<DeleteWorkItem, Models.WorkItem?>,
                 IRequestHandler<UpdateWorkItem, Boolean>,
-                IRequestHandler<ToggleWorkItemStatus, Boolean>
+                IRequestHandler<ToggleWorkItemStatus, Boolean>,
+                IRequestHandler<SetWorkItemReviewState, Boolean>,
+                IRequestHandler<GetWorkItemRoleSteps, List<Models.WorkflowStep>>
     {
         #region properties/fields
 
@@ -37,6 +39,7 @@ namespace TimeKeeper.Domain.Commands
             var steps = await WorkflowStepSupport.LoadSteps(this._dbCtx, await GetWorkflowId(request.Model.WorkItemType, cancellationToken), cancellationToken);
             WorkItem entity = request.Model.MapDomainToEntity();
             entity.WorkflowStepId = Models.WorkflowRules.ResolveStep(steps, request.Model.WorkflowStepId);
+            entity.IsInReview = Models.WorkflowRules.ResolveIsInReview(steps?.FirstOrDefault(s => s.Id == entity.WorkflowStepId), entity.IsInReview);
             entity.CreatedDate = entity.UpdatedDate = DateTime.UtcNow;
 
             await using var transaction = await this._dbCtx.Database.BeginTransactionAsync(cancellationToken);
@@ -117,6 +120,8 @@ namespace TimeKeeper.Domain.Commands
 
                 request.Model.MapDomainToEntity(ref existingEntity);
                 existingEntity.WorkflowStepId = resolvedStepId;
+                existingEntity.IsInReview = Models.WorkflowRules.ResolveIsInReview(steps?.FirstOrDefault(s => s.Id == resolvedStepId), existingEntity.IsInReview);
+                request.Model.IsInReview = existingEntity.IsInReview;
                 WorkflowStepSupport.AddHistory(this._dbCtx, existingEntity.Id, previousStepId, resolvedStepId, request.Model.UpdatedBy);
 
                 await this._dbCtx.SaveChangesAsync(cancellationToken);
@@ -134,6 +139,70 @@ namespace TimeKeeper.Domain.Commands
 
         }
 
+        /// <summary>
+        ///  Gets the steps of the activity's workflow that have a role.
+        /// </summary>
+        /// <param name="request">
+        ///  The activity and role.</param>
+        /// <param name="cancellationToken">
+        ///  A token to monitor for cancellation.</param>
+        /// <returns>
+        ///  The matching steps; empty when the activity has no workflow or no such step.</returns>
+        public async Task<List<Models.WorkflowStep>> Handle(GetWorkItemRoleSteps request, CancellationToken cancellationToken)
+        {
+            var typeId = await this._dbCtx.WorkItems.AsNoTracking().Where(e => e.Id == request.WorkItemID)
+                .Select(e => e.WorkItemType).FirstOrDefaultAsync(cancellationToken);
+            var steps = await WorkflowStepSupport.LoadSteps(this._dbCtx, await GetWorkflowId(typeId, cancellationToken), cancellationToken);
+            return Models.WorkflowRules.FindStepsByRole(steps, request.Role).ToList();
+        }
+
+        /// <summary>
+        ///  Puts an activity into or out of review, moving its workflow step to match.
+        /// </summary>
+        /// <remarks>
+        ///  Entering review moves to the workflow's InReview role step; leaving review moves to its
+        ///  InProgress role step. When the workflow has no such step only <c>IsInReview</c> changes.
+        ///  When several steps have the role a destination must be supplied. A step change is
+        ///  recorded in the step history.</remarks>
+        /// <param name="request">
+        ///  The activity, target state, optional destination and user.</param>
+        /// <param name="cancellationToken">
+        ///  A token to monitor for cancellation.</param>
+        /// <returns>
+        ///  <see langword="true"/> when the activity exists and was saved.</returns>
+        /// <exception cref="InvalidOperationException">
+        ///  Thrown when several steps have the role and no valid destination was supplied.</exception>
+        public async Task<bool> Handle(SetWorkItemReviewState request, CancellationToken cancellationToken)
+        {
+            WorkItem? entity = await this._dbCtx.WorkItems.FirstOrDefaultAsync(e => e.Id == request.WorkItemID, cancellationToken);
+            if (entity == null) return false;
+
+            var steps = await WorkflowStepSupport.LoadSteps(this._dbCtx, await GetWorkflowId(entity.WorkItemType, cancellationToken), cancellationToken);
+            var candidates = Models.WorkflowRules.FindStepsByRole(steps,
+                request.InReview ? Enums.WorkflowStepRole.InReview : Enums.WorkflowStepRole.InProgress);
+
+            Models.WorkflowStep? target = null;
+            if (request.DestinationStepId.HasValue)
+            {
+                target = candidates.FirstOrDefault(s => s.Id == request.DestinationStepId.Value)
+                    ?? throw new InvalidOperationException("The selected step is not a valid destination for this Activity.");
+            }
+            else if (candidates.Count > 1)
+            {
+                throw new InvalidOperationException("Select the step to move the Activity to.");
+            }
+            else target = candidates.FirstOrDefault();
+
+            var previousStepId = entity.WorkflowStepId;
+            if (target != null) entity.WorkflowStepId = target.Id;
+            entity.IsInReview = request.InReview;
+            entity.UpdatedDate = DateTime.UtcNow;
+            entity.UpdatedBy = string.IsNullOrWhiteSpace(request.Username) ? entity.UpdatedBy : request.Username;
+            WorkflowStepSupport.AddHistory(this._dbCtx, entity.Id, previousStepId, entity.WorkflowStepId, request.Username);
+
+            await this._dbCtx.SaveChangesAsync(cancellationToken);
+            return true;
+        }
         /// <summary>
         ///  Gets the workflow assigned to an Activity Type.
         /// </summary>
@@ -218,5 +287,21 @@ namespace TimeKeeper.Domain.Commands
     /// </summary>
     /// <param name="Model"></param>
     public record UpdateWorkItem(Models.WorkItem Model) : IRequest<Boolean>;
+
+    /// <summary>
+    /// Puts an activity into or out of review, moving its workflow step by role.
+    /// </summary>
+    /// <param name="WorkItemID"></param>
+    /// <param name="InReview"></param>
+    /// <param name="Username"></param>
+    /// <param name="DestinationStepId">The chosen step when several steps have the target role.</param>
+    public record SetWorkItemReviewState(int WorkItemID, bool InReview, string Username, int? DestinationStepId = null) : IRequest<Boolean>;
+
+    /// <summary>
+    /// Gets the steps of an activity's workflow that have a role.
+    /// </summary>
+    /// <param name="WorkItemID"></param>
+    /// <param name="Role"></param>
+    public record GetWorkItemRoleSteps(int WorkItemID, Enums.WorkflowStepRole Role) : IRequest<List<Models.WorkflowStep>>;
 
 }

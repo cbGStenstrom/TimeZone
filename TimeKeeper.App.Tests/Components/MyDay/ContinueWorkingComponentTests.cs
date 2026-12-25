@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 using Radzen.Blazor;
@@ -16,8 +16,10 @@ public class ContinueWorkingComponentTests
         using (var context = new BunitContext())
         {
             context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
             context.Services.AddScoped<ContextMenuService>();
-            context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+            var contextMenu = context.Render<RadzenContextMenu>();
             var activities = CreateActivities();
             var component = context.Render<ContinueWorkingComponent>(parameters =>
                 parameters.Add(item => item.Activities, activities));
@@ -34,8 +36,12 @@ public class ContinueWorkingComponentTests
             Assert.Single(component.FindComponents<RadzenCard>());
             Assert.NotEmpty(component.FindComponents<RadzenStack>());
             Assert.Equal(2, component.FindAll("button").Count);
-            Assert.Collection(component.FindComponents<RadzenMenuItem>().Where(item => item.Instance.Text == "Resume Actvity"),
-                item => AssertResumeMenuItem(item.Instance), item => AssertResumeMenuItem(item.Instance));
+            for (var index = 0; index < activities.Count; index++)
+            {
+                component.OpenPopup(index);
+                var link = Assert.Single(contextMenu.PopupLinks(), l => l.TextContent.Contains("Resume Work"));
+                Assert.Contains("play_arrow", link.TextContent);
+            }
         }
     }
 
@@ -45,19 +51,19 @@ public class ContinueWorkingComponentTests
         using (var context = new BunitContext())
         {
             context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
             context.Services.AddScoped<ContextMenuService>();
-            context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+            var contextMenu = context.Render<RadzenContextMenu>();
             var activities = CreateActivities();
             var received = new List<MyDayActivitySummary>();
             var component = context.Render<ContinueWorkingComponent>(parameters => parameters
                 .Add(item => item.Activities, activities)
                 .Add(item => item.OnResumeWorkClicked, (MyDayActivitySummary summary) => received.Add(summary)));
 
-            component.FindAll("button")[1].Click();
+            component.OpenPopup(1);
             Assert.Empty(received);
-            component.FindAll(".rz-navigation-menu")[1]
-                .QuerySelectorAll(".rz-navigation-item-link")
-                .Single(item => item.TextContent.Contains("Resume Actvity")).Click();
+            contextMenu.ClickPopupItem("Resume Work");
 
             Assert.Same(activities[1], Assert.Single(received));
         }
@@ -69,16 +75,16 @@ public class ContinueWorkingComponentTests
         using (var context = new BunitContext())
         {
             context.Services.AddScoped<DialogService>();
+            ActivityMenuTestServices.Register(context.Services);
             context.Services.AddScoped<ContextMenuService>();
-            context.JSInterop.SetupModule("Radzen.createMenu", _ => true);
+            context.JSInterop.Mode = JSRuntimeMode.Loose;
+            var contextMenu = context.Render<RadzenContextMenu>();
             var activities = CreateActivities();
             var component = context.Render<ContinueWorkingComponent>(parameters =>
                 parameters.Add(item => item.Activities, activities));
 
-            component.FindAll("button")[0].Click();
-            component.FindAll(".rz-navigation-menu")[0]
-                .QuerySelectorAll(".rz-navigation-item-link")
-                .Single(item => item.TextContent.Contains("Resume Actvity")).Click();
+            component.OpenPopup(0);
+            contextMenu.ClickPopupItem("Resume Work");
             Assert.Equal(2, component.FindAll("button").Count);
 
             component.Render(parameters => parameters.Add(item => item.Activities, [activities[1]]));
@@ -98,17 +104,9 @@ public class ContinueWorkingComponentTests
         }
     }
 
-    private static void AssertResumeMenuItem(RadzenMenuItem item)
-    {
-        Assert.Equal("play_arrow", item.Icon);
-        Assert.Equal("Resume Actvity", item.Text);
-        Assert.Equal(1, item.Value);
-        Assert.True(item.Click.HasDelegate);
-    }
-
     private static List<MyDayActivitySummary> CreateActivities() =>
     [
-        new() { WorkItem = new() { Project = new() { Key = "APP", ShortName = "Application" }, ActivityNumber = "17", Title = "First task" }, LastWorked = DateTime.Today.AddDays(-1) },
-        new() { WorkItem = new() { Project = new() { Key = "APP", ShortName = "Application" }, ActivityNumber = "29", Title = "Second task" }, LastWorked = new DateTime(2001, 1, 3) }
+        new() { WorkItem = new() { Project = new() { Key = "APP", ShortName = "Application" }, ActivityNumber = "17", Title = "First task", Type = new() { CategoryKindId = 1 }, WorkflowStep = new() { Role = TimeKeeper.Domain.Enums.WorkflowStepRole.InProgress } }, LastWorked = DateTime.Today.AddDays(-1) },
+        new() { WorkItem = new() { Project = new() { Key = "APP", ShortName = "Application" }, ActivityNumber = "29", Title = "Second task", Type = new() { CategoryKindId = 1 }, WorkflowStep = new() { Role = TimeKeeper.Domain.Enums.WorkflowStepRole.InProgress } }, LastWorked = new DateTime(2001, 1, 3) }
     ];
 }

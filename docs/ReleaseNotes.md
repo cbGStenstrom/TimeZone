@@ -1,4 +1,4 @@
-# TimeZone Release Notes
+﻿# TimeZone Release Notes
 
 This document tracks all published releases of TimeZone and provides a history of:
 
@@ -138,6 +138,21 @@ Show Workflow Step in Work Item Manager Grid
 - Status shows the Activity's current workflow step name; it is empty when the Activity has no workflow
 - The Status column is sortable like the other grid columns; the step comes from the existing grid query, so there are no extra lookups
 - The Open/In Review quick filter and the Activity's open and review flags are unchanged
+- Database: none
+
+---
+
+#### FEAT-032
+
+Activity Menu Item Definitions with Visibility Rules
+
+- The activity actions popup (built on the generic popup from FEAT-028) now appears on Recent Activity, Yesterday's Accomplishments, Activities In Review and the Work Item Manager grid; the old per-row play buttons on Yesterday's Accomplishments and Activities In Review are removed (View History and the Work Item Manager's existing buttons stay)
+- Menu items are definitions (key, label, icon, visibility rule) owned by the Domain IActivityMenuService; every action re-checks its rule before running
+- Menu items are definitions (key, label, icon, visibility rule) owned by the Domain `IActivityMenuService`; the UI only renders the visible ones and every action re-checks its rule before running
+- Items shown depend on the category Kind and the workflow step role only (no `IsInReview` fallback, no step-name matching): Code + InReview shows Reactivate and Reactivate and Begin Work; Code + Queued shows Begin Work; Code + InProgress shows Resume Work and Submit PR; Meeting shows Attend; Stop Work is added for the running activity; View Notes always shows. Other Kinds, other roles and activities without a step show only View Notes
+- Begin Work, Resume Work and Attend use the existing Start Work flow (including the Active Work Detected prompt); Reactivate moves the activity to an InProgress step (the user chooses when there are several); Reactivate and Begin Work presets that step on the Start Work entry so a cancelled prompt or dialog changes nothing
+- Submit PR on a running activity asks for the accomplishment and whether to End Work or keep the time entry open, and moves the activity to the first InReview step in one save; on an idle activity it moves to the first InReview step and sets `IsInReview` with no prompt
+- When the workflow has no step with the needed role an error is shown and nothing is changed; View Notes shows the activity's full note history- Saving an activity, or creating/starting/ending/updating a time entry, with a workflow step makes the step role authoritative over `IsInReview`
 - Database: none
 
 ---

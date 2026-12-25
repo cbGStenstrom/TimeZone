@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using TimeKeeper.DataAccess.Entities;
 using TimeKeeper.Domain.Utilities.Mappers;
 namespace TimeKeeper.Domain.Commands;
@@ -69,7 +69,7 @@ internal static class WorkflowStepSupport
     }
 
     /// <summary>
-    ///  Moves an activity to a validated step and records the history row for the time entry that
+    ///  Moves an activity to a validated step, keeps its <c>IsInReview</c> flag consistent with the\r\n    ///  step role and records the history row for the time entry that
     ///  caused it. Call after the time entry has been saved so its identifier is known; the caller
     ///  saves the context.
     /// </summary>
@@ -89,6 +89,8 @@ internal static class WorkflowStepSupport
     {
         var workItem = await ctx.WorkItems.FirstAsync(w => w.Id == workItemId, cToken);
         var previous = workItem.WorkflowStepId;
+        var step = await ctx.WorkflowSteps.AsNoTracking().FirstAsync(s => s.Id == stepId, cToken);
+        workItem.IsInReview = Models.WorkflowRules.ResolveIsInReview(step.MapEntityToDomain(), workItem.IsInReview);
         if (previous == stepId) return;
 
         workItem.WorkflowStepId = stepId;

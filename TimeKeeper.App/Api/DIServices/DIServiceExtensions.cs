@@ -36,6 +36,7 @@ namespace TimeKeeper.App.Api.DIServices.Extensiions
             services.AddTransient<IWorkflowService, WorkflowService>();
             services.AddTransient<IActivityCategoryService, ActivityCategoryService>();
             services.AddSingleton<IActivityCapabilityPolicy, ActivityCapabilityPolicy>();
+            services.AddSingleton<IActivityMenuService, ActivityMenuService>();
             services.AddScoped<ProjectServiceOptions>();
             services.AddTransient<IProjectService, ProjectService>();
 
@@ -49,7 +50,7 @@ namespace TimeKeeper.App.Api.DIServices.Extensiions
             services.AddTransient<ITimeEntryService, TimeEntryService>();
 
 
-            services.AddTransient<IWorkLauncherService, WorkLauncherService>();
+            services.AddScoped<IWorkLauncherService, WorkLauncherService>();
             return services;
         }
 

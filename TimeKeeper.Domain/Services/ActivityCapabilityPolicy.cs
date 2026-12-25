@@ -1,4 +1,4 @@
-using TimeKeeper.Domain.Enums;
+﻿using TimeKeeper.Domain.Enums;
 using TimeKeeper.Domain.Models;
 using TimeKeeper.Domain.Services.Interfaces;
 namespace TimeKeeper.Domain.Services;
@@ -7,6 +7,12 @@ public class ActivityCapabilityPolicy : IActivityCapabilityPolicy
 {
     /// <inheritdoc/>
     public bool SupportsSoftwareLifecycle(WorkItem? activity) => GetKind(activity) == CategoryKind.Code;
+
+    /// <inheritdoc/>
+    public bool SupportsAttendance(WorkItem? activity) => GetKind(activity) == CategoryKind.Meeting;
+
+        /// <inheritdoc/>
+        public bool SupportsTimeOff(WorkItem? activity) => GetKind(activity) == CategoryKind.TimeOff;
 
     /// <summary>
     ///  Gets the Kind of the activity's category, or <see langword="null"/> when the activity has

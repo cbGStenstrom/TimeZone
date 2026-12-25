@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+ï»¿using Microsoft.AspNetCore.Components;
 using Microsoft.IdentityModel.Tokens;
 using Radzen;
 using TimeKeeper.App.Components.Dialogs;
@@ -36,6 +36,18 @@ public partial class YesterdayAccomplishmentsCardComponent : ComponentBase
     [Parameter]
     public EventCallback<MyDayActivitySummary> OnResumeWorkClicked { get; set; }
 
+    /// <summary>
+    ///  Gets or sets the time entry that is currently running, if any.
+    /// </summary>
+    [Parameter]
+    public TimeKeeper.Domain.Models.TimeEntry? ActiveTimeEntry { get; set; }
+
+    /// <summary>
+    ///  Gets or sets the callback invoked after an activity action changed data.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnActivityChanged { get; set; }
+
     [Parameter]
     public string Width { get; set; } = "100%";
 
@@ -72,7 +84,7 @@ public partial class YesterdayAccomplishmentsCardComponent : ComponentBase
     /// <returns>The dialog completion task.</returns>
     private async Task Activity_OnSelected(MyDayActivitySummary summary)
     {
-        string title    = $"{summary.ActivityIdentifier} — {this.Workday:dddd, MMM dd, yyyy}";
+        string title    = $"{summary.ActivityIdentifier} ï¿½ {this.Workday:dddd, MMM dd, yyyy}";
         var parameters  = new Dictionary<string, object?>();
             parameters.Add(nameof(YesterdayAccomplishmentsDialog.Entries), summary.Entries);
         var options = new DialogOptions();

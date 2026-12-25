@@ -1,4 +1,4 @@
-using Bunit;
+﻿using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 using Radzen.Blazor;
@@ -26,7 +26,10 @@ public class WorkItemMgrPageStepColumnTests
         };
         context.Services.AddSingleton(new SessionService());
         context.Services.AddScoped<DialogService>();
+        context.Services.AddScoped<ContextMenuService>();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddScoped<NotificationService>();
+        ActivityMenuTestServices.Register(context.Services);
         context.Services.AddSingleton(Fixture.Proxy<IWorkLauncherService>((method, _) => throw new InvalidOperationException(method.Name)));
         context.Services.AddSingleton(Fixture.Proxy<ITimeEntryService>((method, _) => throw new InvalidOperationException(method.Name)));
         context.Services.AddSingleton(Fixture.Proxy<ILaborerService>((method, _) => throw new InvalidOperationException(method.Name)));

@@ -1,4 +1,4 @@
-<RadzenCard Style="@this.CardCssStyle" class="tz-card">
+﻿<RadzenCard Style="@this.CardCssStyle" class="tz-card">
     
     <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween">
 
@@ -19,12 +19,11 @@
                          JustifyContent="@JustifyContent.SpaceBetween"
                          Gap="1rem">
                 <RadzenStack Orientation="@Orientation.Horizontal" AlignItems="@AlignItems.Center">
-                    <RadzenButton Icon="play_arrow"
-                        title="Continue Working"
-                        Variant="@Variant.Text"
-                        ButtonStyle="@ButtonStyle.Success"
-                        Size="@ButtonSize.Small"
-                        Click="@(() => this.OnResumeWorkClicked.InvokeAsync(activity))"></RadzenButton>
+                    <ActivityActionsMenu WorkItem="@activity.WorkItem"
+                        ActiveTimeEntry="@this.ActiveTimeEntry"
+                        OnStartActivity="@(_ => this.OnResumeWorkClicked.InvokeAsync(activity))"
+                        OnChanged="@this.OnActivityChanged">
+                    </ActivityActionsMenu>
                     <RadzenIcon Icon="@(activity.WorkItem.Type?.Icon ?? string.Empty)" title="@(activity.WorkItem?.Type?.Name)" Style="cursor:default;"></RadzenIcon>
                     <RadzenButton Style="text-align:start;"
                         Text="@this.GetDisplayName(activity)"

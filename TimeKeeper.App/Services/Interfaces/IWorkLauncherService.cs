@@ -24,4 +24,19 @@ public interface IWorkLauncherService
     /// <returns>
     ///  A task that represents the asynchronous operation.</returns>
     Task StartWork( WorkItem workItem, TimeEntryEditorDialog dialog, Laborer user, DialogService dialogService, EventCallback<TimeEntry> callback);
+
+    /// <summary>
+    ///  Presets the workflow step the next Start Work entry for the activity carries, so the step
+    ///  change is saved with the entry and a cancelled start changes nothing.
+    /// </summary>
+    /// <param name="workItemId">
+    ///  The activity the step is for.</param>
+    /// <param name="stepId">
+    ///  The workflow step to apply when the entry is saved.</param>
+    void SetPendingStep(int workItemId, int stepId);
+
+    /// <summary>
+    ///  Discards any preset workflow step.
+    /// </summary>
+    void ClearPendingStep();
 }
